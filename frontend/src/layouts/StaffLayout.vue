@@ -1,0 +1,217 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useRouter, useLink } from 'vue-router';
+import { useAuthStore } from '../stores/auth.js';
+import NotificationBell from '../components/NotificationBell.vue';
+
+const auth   = useAuthStore();
+const router = useRouter();
+const mobileOpen = ref(false);
+
+const navLinks = computed(() => {
+  const r = auth.role;
+  if (r === 'student')    return [
+    { to: '/my-tickets',  label: 'My Tickets',  icon: '🎫' },
+    { to: '/tickets/new', label: 'New Ticket',  icon: '➕' },
+    { to: '/kb',          label: 'Knowledge Base', icon: '📚' },
+  ];
+  if (r === 'technician') return [
+    { to: '/queue', label: 'My Queue',      icon: '📋' },
+    { to: '/kb',    label: 'Knowledge Base', icon: '📚' },
+  ];
+  if (r === 'supervisor') return [
+    { to: '/board', label: 'Dashboard',     icon: '📊' },
+    { to: '/kb',    label: 'Knowledge Base', icon: '📚' },
+  ];
+  if (r === 'admin') return [
+    { to: '/admin/users',      label: 'Users',      icon: '👥' },
+    { to: '/admin/audit-logs', label: 'Audit Logs', icon: '📜' },
+    { to: '/admin/settings',   label: 'Settings',   icon: '⚙️' },
+    { to: '/kb',               label: 'Knowledge Base', icon: '📚' },
+  ];
+  return [];
+});
+
+const roleColor = computed(() => ({
+  student: '#16a34a', technician: '#7c3aed',
+  supervisor: '#d97706', admin: '#dc2626',
+}[auth.role] ?? '#1d4ed8'));
+
+async function logout() {
+  await auth.logout();
+  router.push('/login');
+}
+</script>
+
+<template>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" :class="{ open: mobileOpen }">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">K</div>
+        <div>
+          <div class="sidebar-name">KIoT Help Desk</div>
+          <div class="sidebar-role" :style="{ color: roleColor }">{{ auth.role }}</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <router-link
+          v-for="link in navLinks"
+          :key="link.to"
+          :to="link.to"
+          class="nav-item"
+          active-class="nav-item-active"
+          @click="mobileOpen = false"
+        >
+          <span class="nav-icon">{{ link.icon }}</span>
+          <span>{{ link.label }}</span>
+        </router-link>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ auth.user?.full_name?.charAt(0) ?? '?' }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ auth.user?.full_name }}</div>
+          <div class="user-email">{{ auth.user?.email }}</div>
+        </div>
+        <button @click="logout" class="logout-btn" title="Logout">⏻</button>
+      </div>
+    </aside>
+
+    <!-- Mobile overlay -->
+    <div v-if="mobileOpen" class="mobile-overlay" @click="mobileOpen = false" />
+
+    <!-- Main area -->
+    <div class="main-area">
+      <!-- Top bar -->
+      <header class="topbar">
+        <button class="mobile-menu-btn" @click="mobileOpen = !mobileOpen">☰</button>
+        <div class="topbar-title">KIoT Help Desk</div>
+        <div class="topbar-actions">
+          <NotificationBell />
+        </div>
+      </header>
+
+      <!-- Page content -->
+      <main class="page-content">
+        <slot />
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.app-shell   { display: flex; min-height: 100vh; background: var(--gray-50); }
+
+/* Sidebar */
+.sidebar {
+  width: 240px;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-logo {
+  width: 40px; height: 40px;
+  background: var(--primary);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 900; color: #fff;
+  flex-shrink: 0;
+}
+.sidebar-name { font-size: 0.9rem; font-weight: 700; color: #fff; }
+.sidebar-role { font-size: 0.7rem; font-weight: 600; text-transform: capitalize; letter-spacing: 0.05em; }
+
+.sidebar-nav { flex: 1; padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  color: rgba(255,255,255,0.6);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; text-decoration: none; }
+.nav-item-active { background: var(--primary) !important; color: #fff !important; font-weight: 600; }
+.nav-icon { font-size: 1rem; width: 1.2rem; text-align: center; }
+
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.user-avatar {
+  width: 34px; height: 34px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.875rem; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+}
+.user-info   { flex: 1; min-width: 0; }
+.user-name   { font-size: 0.8rem; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-email  { font-size: 0.65rem; color: rgba(255,255,255,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logout-btn  { background: none; border: none; color: rgba(255,255,255,0.4); cursor: pointer; font-size: 1.1rem; padding: 0.25rem; border-radius: 6px; transition: color 0.15s; flex-shrink: 0; }
+.logout-btn:hover { color: #ef4444; }
+
+/* Main */
+.main-area   { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  height: 56px;
+  background: #fff;
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.topbar-title   { font-size: 0.95rem; font-weight: 700; color: var(--gray-800); }
+.topbar-actions { display: flex; align-items: center; gap: 0.75rem; }
+.mobile-menu-btn { display: none; background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--gray-700); }
+.page-content    { flex: 1; padding: 1.75rem 2rem; }
+
+/* Mobile */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    left: -260px;
+    top: 0;
+    height: 100vh;
+    z-index: 100;
+    transition: left 0.25s ease;
+    width: 240px;
+  }
+  .sidebar.open { left: 0; }
+  .mobile-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 99;
+  }
+  .mobile-menu-btn { display: block; }
+  .page-content { padding: 1.25rem 1rem; }
+}
+</style>

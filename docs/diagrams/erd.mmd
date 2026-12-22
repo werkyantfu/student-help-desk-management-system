@@ -1,0 +1,9 @@
+erDiagram
+  DEPARTMENTS ||--o{ USERS : "employs/assigns"
+  DEPARTMENTS ||--o{ CATEGORIES : "owns"
+  USERS ||--o{ TICKETS : "submits"
+  CATEGORIES ||--o{ TICKETS : "classifies"
+  TICKETS ||--o{ TICKET_COMMENTS : "has"
+  TICKETS ||--o{ ATTACHMENTS : "includes"
+  TICKETS ||--o| FEEDBACK : "receives"
+  USERS ||--o{ AUDIT_LOGS : "triggers"

@@ -1,0 +1,38 @@
+# ── Backend (Laravel) ────────────────────────────────────────────────────────
+backend/vendor/
+backend/composer.phar
+backend/.env
+backend/.env.backup
+backend/.phpunit.result.cache
+backend/storage/logs/*.log
+backend/storage/app/private/
+backend/bootstrap/cache/*.php
+backend/php-lint.txt
+
+# keep placeholder files
+!backend/storage/app/private/.gitkeep
+!backend/storage/logs/.gitkeep
+!backend/bootstrap/cache/.gitkeep
+
+# ── Frontend (Vue / Vite) ─────────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/*.local
+
+# ── Ops / Backups ─────────────────────────────────────────────────────────────
+ops/backups/
+postgresql/
+backup/
+*.dump
+*.sql
+*.tar.gz
+
+# ── OS / Editor ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

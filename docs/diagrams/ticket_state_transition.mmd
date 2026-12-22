@@ -1,0 +1,12 @@
+stateDiagram-v2
+  [*] --> Open
+  Open --> Assigned
+  Assigned --> InProgress
+  InProgress --> WaitingStudent
+  WaitingStudent --> InProgress
+  InProgress --> Resolved
+  Resolved --> Closed
+  Resolved --> Reopened
+  Closed --> Reopened
+  Reopened --> Assigned
+  Closed --> [*]
