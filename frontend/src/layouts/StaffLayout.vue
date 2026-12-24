@@ -1,8 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { useRouter, useLink } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth.js';
 import NotificationBell from '../components/NotificationBell.vue';
+import {
+  LayoutDashboard, Ticket, TicketPlus, BookOpen, ClipboardList,
+  Users, ScrollText, Settings, LogOut, Menu,
+} from 'lucide-vue-next';
 
 const auth   = useAuthStore();
 const router = useRouter();
@@ -11,23 +15,28 @@ const mobileOpen = ref(false);
 const navLinks = computed(() => {
   const r = auth.role;
   if (r === 'student')    return [
-    { to: '/my-tickets',  label: 'My Tickets',  icon: '🎫' },
-    { to: '/tickets/new', label: 'New Ticket',  icon: '➕' },
-    { to: '/kb',          label: 'Knowledge Base', icon: '📚' },
+    { to: '/student/dashboard', label: 'Dashboard',     icon: LayoutDashboard },
+    { to: '/my-tickets',      label: 'My Tickets',     icon: Ticket },
+    { to: '/tickets/new',      label: 'New Ticket',    icon: TicketPlus },
+    { to: '/kb',               label: 'Knowledge Base', icon: BookOpen },
   ];
   if (r === 'technician') return [
-    { to: '/queue', label: 'My Queue',      icon: '📋' },
-    { to: '/kb',    label: 'Knowledge Base', icon: '📚' },
+    { to: '/technician/dashboard', label: 'Dashboard',     icon: LayoutDashboard },
+    { to: '/queue',               label: 'My Queue',       icon: ClipboardList },
+    { to: '/kb',                  label: 'Knowledge Base',  icon: BookOpen },
   ];
   if (r === 'supervisor') return [
-    { to: '/board', label: 'Dashboard',     icon: '📊' },
-    { to: '/kb',    label: 'Knowledge Base', icon: '📚' },
+    { to: '/supervisor/dashboard', label: 'Dashboard',     icon: LayoutDashboard },
+    { to: '/board',                label: 'Open Board',    icon: Ticket },
+    { to: '/supervisor/reports',   label: 'Reports',       icon: ScrollText },
+    { to: '/kb',                   label: 'Knowledge Base', icon: BookOpen },
   ];
   if (r === 'admin') return [
-    { to: '/admin/users',      label: 'Users',      icon: '👥' },
-    { to: '/admin/audit-logs', label: 'Audit Logs', icon: '📜' },
-    { to: '/admin/settings',   label: 'Settings',   icon: '⚙️' },
-    { to: '/kb',               label: 'Knowledge Base', icon: '📚' },
+    { to: '/admin/dashboard', label: 'Dashboard',     icon: LayoutDashboard },
+    { to: '/admin/users',    label: 'Users',         icon: Users },
+    { to: '/admin/audit-logs', label: 'Audit Logs',  icon: ScrollText },
+    { to: '/admin/settings',   label: 'Settings',    icon: Settings },
+    { to: '/kb',               label: 'Knowledge Base', icon: BookOpen },
   ];
   return [];
 });
@@ -64,7 +73,7 @@ async function logout() {
           active-class="nav-item-active"
           @click="mobileOpen = false"
         >
-          <span class="nav-icon">{{ link.icon }}</span>
+          <component :is="link.icon" :size="16" class="nav-icon-svg" />
           <span>{{ link.label }}</span>
         </router-link>
       </nav>
@@ -75,7 +84,7 @@ async function logout() {
           <div class="user-name">{{ auth.user?.full_name }}</div>
           <div class="user-email">{{ auth.user?.email }}</div>
         </div>
-        <button @click="logout" class="logout-btn" title="Logout">⏻</button>
+        <button @click="logout" class="logout-btn" title="Logout"><LogOut :size="18" /></button>
       </div>
     </aside>
 
@@ -86,7 +95,7 @@ async function logout() {
     <div class="main-area">
       <!-- Top bar -->
       <header class="topbar">
-        <button class="mobile-menu-btn" @click="mobileOpen = !mobileOpen">☰</button>
+        <button class="mobile-menu-btn" @click="mobileOpen = !mobileOpen"><Menu :size="22" /></button>
         <div class="topbar-title">KIoT Help Desk</div>
         <div class="topbar-actions">
           <NotificationBell />
@@ -151,7 +160,8 @@ async function logout() {
 }
 .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; text-decoration: none; }
 .nav-item-active { background: var(--primary) !important; color: #fff !important; font-weight: 600; }
-.nav-icon { font-size: 1rem; width: 1.2rem; text-align: center; }
+.nav-item-active .nav-icon-svg { color: #fff; }
+.nav-icon-svg { width: 16px; height: 16px; color: rgba(255,255,255,0.65); flex-shrink: 0; }
 
 .sidebar-user {
   display: flex;
@@ -173,6 +183,7 @@ async function logout() {
 .user-email  { font-size: 0.65rem; color: rgba(255,255,255,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .logout-btn  { background: none; border: none; color: rgba(255,255,255,0.4); cursor: pointer; font-size: 1.1rem; padding: 0.25rem; border-radius: 6px; transition: color 0.15s; flex-shrink: 0; }
 .logout-btn:hover { color: #ef4444; }
+.logout-btn svg { display:block; }
 
 /* Main */
 .main-area   { flex: 1; display: flex; flex-direction: column; min-width: 0; }

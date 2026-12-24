@@ -4,4 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schedule;
 
-// TODO: Schedule EscalateOverdueTicketsJob and AutoCloseResolvedTicketsJob.
+// SLA pass: flag and escalate tickets past their due time.
+Schedule::command('helpdesk:escalate-overdue')->hourly();
+
+// Lifecycle pass: close resolved tickets untouched for 72 hours.
+Schedule::command('helpdesk:auto-close')->everySixHours();

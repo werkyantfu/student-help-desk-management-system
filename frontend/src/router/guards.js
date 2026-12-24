@@ -1,18 +1,20 @@
 import { useAuthStore } from '../stores/auth.js';
+import { ROLE_DASHBOARDS } from '../utils/constants.js';
 
 function roleDashboard(role) {
-  const map = {
-    student:    '/my-tickets',
-    technician: '/queue',
-    supervisor: '/board',
-    admin:      '/admin/users',
-  };
-  return map[role] ?? '/my-tickets';
+  return ROLE_DASHBOARDS[role] ?? '/my-tickets';
 }
 
 export function setupGuards(router) {
   router.beforeEach((to) => {
     const auth = useAuthStore();
+
+    // '/' is a placeholder redirect; send each role to its own dashboard.
+    if (to.path === '/') {
+      return auth.isAuthenticated
+        ? roleDashboard(auth.role)
+        : { path: '/login' };
+    }
 
     if (to.meta.requiresAuth && !auth.isAuthenticated) {
       return { path: '/login', query: { redirect: to.fullPath } };

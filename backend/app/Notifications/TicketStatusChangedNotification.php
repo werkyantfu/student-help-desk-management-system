@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Enums\TicketStatus;
+use App\Models\Ticket;
 use Illuminate\Notifications\Notification;
 
-class TicketStatusChangedNotification extends Notification implements ShouldQueue
+/**
+ * Sent to the ticket owner (student) whenever status changes.
+ * Also sent to the assigned technician when status becomes PendingUser.
+ */
+class TicketStatusChangedNotification extends Notification
 {
-    use Queueable;
+    public function __construct(
+        private readonly Ticket $ticket,
+        private readonly TicketStatus $from,
+        private readonly TicketStatus $to,
+    ) {}
 
     /**
      * @return array<int, string>
@@ -26,7 +34,12 @@ class TicketStatusChangedNotification extends Notification implements ShouldQueu
     public function toArray(object $notifiable): array
     {
         return [
-            // TODO: Populate notification payload.
+            'type'        => 'ticket.status_changed',
+            'ticket_id'   => $this->ticket->id,
+            'ticket_code' => $this->ticket->ticket_code,
+            'title'       => $this->ticket->title,
+            'from_status' => $this->from->value,
+            'to_status'   => $this->to->value,
         ];
     }
 }

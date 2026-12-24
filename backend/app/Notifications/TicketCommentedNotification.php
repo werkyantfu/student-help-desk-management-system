@@ -4,13 +4,26 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Models\Ticket;
+use App\Models\TicketComment;
+use App\Models\User;
 use Illuminate\Notifications\Notification;
 
-class TicketCommentedNotification extends Notification implements ShouldQueue
+/**
+ * Sent when a new public comment is posted.
+ *
+ * Recipients (determined by NotificationService):
+ *  - Student: when staff posts a comment.
+ *  - Assigned technician: when student or supervisor posts a comment.
+ *  - Internal notes are NOT surfaced to students.
+ */
+class TicketCommentedNotification extends Notification
 {
-    use Queueable;
+    public function __construct(
+        private readonly Ticket $ticket,
+        private readonly TicketComment $comment,
+        private readonly User $author,
+    ) {}
 
     /**
      * @return array<int, string>
@@ -26,7 +39,16 @@ class TicketCommentedNotification extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            // TODO: Populate notification payload.
+            'type'        => 'ticket.commented',
+            'ticket_id'   => $this->ticket->id,
+            'ticket_code' => $this->ticket->ticket_code,
+            'title'       => $this->ticket->title,
+            'comment_id'  => $this->comment->id,
+            'is_internal' => $this->comment->is_internal,
+            'author'      => [
+                'id'        => $this->author->id,
+                'full_name' => $this->author->full_name,
+            ],
         ];
     }
 }

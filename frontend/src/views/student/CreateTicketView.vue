@@ -2,8 +2,9 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useTicketsStore } from '../../stores/tickets.js';
-import { adminApi } from '../../api/admin.js';
-import StaffLayout from '../../layouts/StaffLayout.vue';
+import { catalogApi } from '../../api/catalog.js';
+import StudentLayout from '../../layouts/StudentLayout.vue';
+import { TicketPlus } from 'lucide-vue-next';
 
 const router = useRouter();
 const store  = useTicketsStore();
@@ -14,7 +15,7 @@ const busy   = ref(false);
 const errors = ref({});
 
 onMounted(async () => {
-  const [d, c] = await Promise.all([adminApi.listDepartments(), adminApi.listCategories()]);
+  const [d, c] = await Promise.all([catalogApi.departments(), catalogApi.categories()]);
   depts.value = d.data;
   cats.value  = c.data;
 });
@@ -24,7 +25,9 @@ const filteredCats = () => cats.value.filter(c => !form.value.department_id || c
 async function submit() {
   busy.value = true; errors.value = {};
   try {
-    const t = await store.create(form.value);
+    const payload = { ...form.value };
+    if (!payload.priority) delete payload.priority;
+    const t = await store.create(payload);
     router.push({ name: 'TicketDetail', params: { code: t.ticket_code } });
   } catch (e) {
     errors.value = e.response?.data?.errors ?? {};
@@ -34,9 +37,9 @@ async function submit() {
 </script>
 
 <template>
-  <StaffLayout>
+  <StudentLayout>
     <div class="page-header">
-      <h1 class="page-title">➕ Submit New Ticket</h1>
+      <h1 class="page-title"><TicketPlus :size="20" style="vertical-align:-3px" /> Submit New Ticket</h1>
       <router-link to="/my-tickets" class="btn btn-secondary">← Back</router-link>
     </div>
 
@@ -99,5 +102,5 @@ async function submit() {
         </form>
       </div>
     </div>
-  </StaffLayout>
+  </StudentLayout>
 </template>

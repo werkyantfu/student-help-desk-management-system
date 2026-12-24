@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Priority;
 use App\Models\Category;
+use App\Models\Department;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,7 +22,11 @@ class CategoryFactory extends Factory
     public function definition(): array
     {
         return [
-            // TODO: Define factory attributes.
+            'department_id'    => Department::factory(),
+            'name'             => $this->faker->unique()->words(3, true),
+            'default_priority' => Priority::Medium->value,
+            'sla_hours'        => 8,
+            'is_active'        => true,
         ];
     }
 }

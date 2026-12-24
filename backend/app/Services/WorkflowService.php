@@ -15,7 +15,11 @@ class WorkflowService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly SlaService $sla,
+        private readonly NotificationService $notifications,
+        private readonly AssignmentService $assignments,
     ) {}
+
+    // ── Status transition ─────────────────────────────────────────────────────
 
     public function transition(Ticket $ticket, TicketStatus $to, User $actor): void
     {
@@ -49,29 +53,25 @@ class WorkflowService
 
             $this->sla->evaluate($ticket);
 
+            // Audit log — written inside the transaction so it rolls back on failure.
             $this->audit->ticketAction($ticket->id, "status.{$to->value}", $actor, $old, $new);
+
+            // Database notifications — also inside the transaction so a notification
+            // row is never persisted for a rolled-back state change.
+            $this->notifications->ticketStatusChanged($ticket, $from, $to);
         });
     }
+
+    // ── Assignment ────────────────────────────────────────────────────────────
+    // Delegated to AssignmentService; kept as a facade for callers/tests that
+    // treat WorkflowService as the single ticket-lifecycle entry point.
 
     public function assign(Ticket $ticket, User $technician, User $actor): void
     {
-        DB::transaction(function () use ($ticket, $technician, $actor): void {
-            $old = ['assigned_to' => $ticket->assigned_to, 'status' => $ticket->status->value];
-
-            $ticket->assigned_to = $technician->id;
-
-            if ($ticket->status === TicketStatus::Open || $ticket->status === TicketStatus::Reopened) {
-                $ticket->status = TicketStatus::Assigned;
-            }
-
-            $ticket->save();
-
-            $this->audit->ticketAction($ticket->id, 'ticket.assigned', $actor, $old, [
-                'assigned_to' => $technician->id,
-                'status'      => $ticket->status->value,
-            ]);
-        });
+        $this->assignments->assign($ticket, $technician, $actor);
     }
+
+    // ── Reopen ────────────────────────────────────────────────────────────────
 
     public function reopen(Ticket $ticket, User $actor, string $reason): void
     {
@@ -83,6 +83,7 @@ class WorkflowService
 
         DB::transaction(function () use ($ticket, $actor, $reason): void {
             $old = ['status' => $ticket->status->value];
+
             $ticket->status      = TicketStatus::Reopened;
             $ticket->resolved_at = null;
             $ticket->closed_at   = null;
@@ -94,6 +95,8 @@ class WorkflowService
                 'status' => TicketStatus::Reopened->value,
                 'reason' => $reason,
             ]);
+
+            $this->notifications->ticketReopened($ticket, $actor, $reason);
         });
     }
 }

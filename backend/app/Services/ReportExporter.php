@@ -28,17 +28,27 @@ class ReportExporter
 
         $overdue = (clone $base)->overdue()->count();
 
-        $avgResolutionHours = (clone $base)
+        // Driver-portable average resolution time: pull only the timestamp
+        // columns of resolved tickets and average the deltas in PHP, so the
+        // same code path works on PostgreSQL and SQLite (tests).
+        $resolved = (clone $base)
             ->whereNotNull('resolved_at')
-            ->selectRaw('AVG(EXTRACT(EPOCH FROM (resolved_at - created_at)) / 3600) as avg_hours')
-            ->value('avg_hours');
+            ->get(['resolved_at', 'created_at']);
+
+        $avgResolutionHours = null;
+
+        if ($resolved->isNotEmpty()) {
+            $seconds = $resolved
+                ->map(static fn (Ticket $t): float => (float) $t->resolved_at->diffInSeconds($t->created_at))
+                ->sum();
+
+            $avgResolutionHours = round($seconds / $resolved->count() / 3600, 1);
+        }
 
         return [
             'by_status'            => $totals,
             'overdue'              => $overdue,
-            'avg_resolution_hours' => $avgResolutionHours !== null
-                ? round((float) $avgResolutionHours, 1)
-                : null,
+            'avg_resolution_hours' => $avgResolutionHours,
         ];
     }
 

@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Notifications\Notification;
 
-class TicketReopenedNotification extends Notification implements ShouldQueue
+/**
+ * Sent to the department supervisor (and assigned technician if any)
+ * when a student reopens a resolved/closed ticket.
+ */
+class TicketReopenedNotification extends Notification
 {
-    use Queueable;
+    public function __construct(
+        private readonly Ticket $ticket,
+        private readonly User $reopenedBy,
+        private readonly string $reason,
+    ) {}
 
     /**
      * @return array<int, string>
@@ -26,7 +34,15 @@ class TicketReopenedNotification extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            // TODO: Populate notification payload.
+            'type'          => 'ticket.reopened',
+            'ticket_id'     => $this->ticket->id,
+            'ticket_code'   => $this->ticket->ticket_code,
+            'title'         => $this->ticket->title,
+            'reason'        => $this->reason,
+            'reopened_by'   => [
+                'id'        => $this->reopenedBy->id,
+                'full_name' => $this->reopenedBy->full_name,
+            ],
         ];
     }
 }

@@ -1,7 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { adminApi } from '../../api/admin.js';
-import StaffLayout from '../../layouts/StaffLayout.vue';
+import AdminLayout from '../../layouts/AdminLayout.vue';
+import { Users, Search, CircleCheck, X } from 'lucide-vue-next';
 
 const users  = ref([]);
 const busy   = ref(false);
@@ -27,14 +28,17 @@ const roleClasses = { student:'badge badge-blue', technician:'badge badge-purple
 </script>
 
 <template>
-  <StaffLayout>
+  <AdminLayout>
     <div class="page-header">
-      <h1 class="page-title">👥 Users</h1>
+      <h1 class="page-title"><Users :size="20" style="vertical-align:-3px" /> Users</h1>
       <span style="font-size:0.85rem;color:var(--gray-500)">{{ users.length }} total</span>
     </div>
 
     <div style="display:flex;gap:0.75rem;margin-bottom:1.25rem;flex-wrap:wrap">
-      <input v-model="search" class="input" style="max-width:280px" placeholder="🔍 Search name or email…" />
+      <div class="input-with-icon">
+        <Search :size="15" class="input-icon" />
+        <input v-model="search" class="input" style="max-width:280px;padding-left:2.1rem" placeholder="Search name or email…" />
+      </div>
       <select v-model="role" @change="load" class="input" style="width:auto">
         <option value="">All roles</option>
         <option value="student">Student</option>
@@ -58,7 +62,8 @@ const roleClasses = { student:'badge badge-blue', technician:'badge badge-purple
             <td><span :class="roleClasses[u.role] ?? 'badge badge-gray'">{{ u.role }}</span></td>
             <td>
               <span :class="u.is_active ? 'badge badge-green' : 'badge badge-red'">
-                {{ u.is_active ? '✓ Active' : '✗ Inactive' }}
+                <CircleCheck v-if="u.is_active" :size="12" /> <X v-else :size="12" />
+                {{ u.is_active ? 'Active' : 'Inactive' }}
               </span>
             </td>
             <td>
@@ -70,8 +75,8 @@ const roleClasses = { student:'badge badge-blue', technician:'badge badge-purple
         </tbody>
       </table>
       <div v-if="!filtered().length" class="empty-state" style="padding:2rem">
-        <div class="empty-icon">👤</div><p>No users found.</p>
+        <div class="empty-icon"><Users :size="30" /></div><p>No users found.</p>
       </div>
     </div>
-  </StaffLayout>
+  </AdminLayout>
 </template>

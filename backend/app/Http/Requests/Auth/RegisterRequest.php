@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
-use App\Enums\Role;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
@@ -24,9 +22,10 @@ class RegisterRequest extends FormRequest
         return [
             'university_id' => ['required', 'string', 'max:50', 'unique:users,university_id'],
             'full_name'     => ['required', 'string', 'max:150'],
-            'email'         => ['required', 'email:rfc,dns', 'max:255', 'unique:users,email'],
+            'email'         => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
             'password'      => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
-            'role'          => ['sometimes', new Enum(Role::class)],
+            // `role` is intentionally not accepted — self-registration is always Student.
+            // Role assignment is an admin-only operation via /api/admin/users.
         ];
     }
 }

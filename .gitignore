@@ -8,9 +8,17 @@ backend/storage/logs/*.log
 backend/storage/app/private/
 backend/bootstrap/cache/*.php
 backend/php-lint.txt
+backend/composer.json.bak
+backend/storage/framework/
+backend/storage/app/*
+!backend/storage/app/private/
+backend/storage/app/private/*
+!backend/storage/app/private/.gitkeep
+!backend/storage/app/private/attachments/
+backend/storage/app/private/attachments/*
+!backend/storage/app/private/attachments/.gitkeep
 
 # keep placeholder files
-!backend/storage/app/private/.gitkeep
 !backend/storage/logs/.gitkeep
 !backend/bootstrap/cache/.gitkeep
 
@@ -23,6 +31,7 @@ frontend/*.local
 
 # ── Ops / Backups ─────────────────────────────────────────────────────────────
 ops/backups/
+ops/backup/
 postgresql/
 backup/
 *.dump
@@ -36,3 +45,24 @@ Thumbs.db
 .idea/
 *.swp
 *~
+
+# Root environment files
+.env
+.env.*
+!.env.example
+
+# Backend environment files
+backend/.env.*
+!backend/.env.example
+
+# Frontend environment files
+frontend/.env.*
+!frontend/.env.example
+
+# Dependencies and builds
+node_modules/
+vendor/
+dist/
+
+# Logs
+*.log

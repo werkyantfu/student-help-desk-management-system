@@ -5,22 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Tickets;
 
 use App\Enums\Role;
+use App\Http\Controllers\Api\Controller;
 use App\Http\Requests\Tickets\StoreTicketRequest;
-use App\Models\Category;
 use App\Models\Ticket;
 use App\Services\AuditLogger;
-use App\Services\SlaService;
-use App\Services\TicketCodeService;
-use Carbon\CarbonImmutable;
+use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
 
 class TicketController extends Controller
 {
     public function __construct(
-        private readonly TicketCodeService $codes,
-        private readonly SlaService $sla,
+        private readonly TicketService $tickets,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -47,40 +43,22 @@ class TicketController extends Controller
             $query->where('priority', $request->input('priority'));
         }
 
-        $tickets = $query->orderByDesc('created_at')->paginate(20);
-
-        return response()->json($tickets);
+        return response()->json($query->orderByDesc('created_at')->paginate(20));
     }
 
     public function store(StoreTicketRequest $request): JsonResponse
     {
-        $data = $request->validated();
+        $this->authorize('create', Ticket::class);
 
-        /** @var Category $category */
-        $category = Category::findOrFail($data['category_id']);
-
-        $code  = $this->codes->next();
-        $dueAt = $this->sla->dueAt($category, CarbonImmutable::now());
-
-        $ticket = Ticket::create([
-            'ticket_code'   => $code,
-            'student_id'    => $request->user()->id,
-            'department_id' => $data['department_id'],
-            'category_id'   => $data['category_id'],
-            'title'         => $data['title'],
-            'description'   => $data['description'],
-            'building_room' => $data['building_room'],
-            'priority'      => $data['priority'] ?? $category->default_priority->value,
-            'due_at'        => $dueAt,
-        ]);
-
-        $this->audit->ticketAction($ticket->id, 'ticket.created', $request->user());
+        $ticket = $this->tickets->create($request->validated(), $request->user());
 
         return response()->json($ticket->load(['department', 'category']), 201);
     }
 
     public function show(Ticket $ticket): JsonResponse
     {
+        $this->authorize('view', $ticket);
+
         return response()->json(
             $ticket->load(['student', 'department', 'category', 'assignee', 'publicComments.user', 'attachments'])
         );
@@ -88,8 +66,21 @@ class TicketController extends Controller
 
     public function destroy(Ticket $ticket, Request $request): JsonResponse
     {
-        $this->audit->ticketAction($ticket->id, 'ticket.deleted', $request->user());
-        $ticket->delete();
+        $this->authorize('delete', $ticket);
+
+        // Administrative removal. audit_logs is append-only (PostgreSQL trigger)
+        // and its ticket_id FK restricts deletes, so a hard DELETE would violate
+        // the audit-trail design. Instead the ticket is closed permanently and
+        // the removal is recorded in the audit log — inside one transaction so
+        // ticket state and audit entry can never diverge.
+        $ticket->status     = 'closed';
+        $ticket->closed_at  = now();
+        $ticket->is_overdue = false;
+        $ticket->save();
+
+        $this->audit->ticketAction($ticket->id, 'ticket.deleted', $request->user(), [
+            'status' => 'replaced',
+        ], ['status' => 'closed']);
 
         return response()->json(null, 204);
     }

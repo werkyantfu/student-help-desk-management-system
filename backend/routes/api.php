@@ -10,8 +10,10 @@ use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
+use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\Auth\ResetPasswordController;
+use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\KnowledgeBase\ArticleController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ReportController;
@@ -42,6 +44,7 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
 
     // Auth
     Route::prefix('auth')->group(function (): void {
+        Route::get('/me', MeController::class);
         Route::post('/logout', LogoutController::class);
         Route::post('/email/verification-notification', [EmailVerificationController::class, 'send']);
     });
@@ -52,6 +55,14 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
         Route::get('/unread', [NotificationController::class, 'unread']);
         Route::patch('/{id}/read', [NotificationController::class, 'markRead']);
         Route::post('/mark-all-read', [NotificationController::class, 'markAllRead']);
+    });
+
+    // Catalog (read-only reference data for forms)
+    Route::prefix('catalog')->group(function (): void {
+        Route::get('/departments', [CatalogController::class, 'departments']);
+        Route::get('/categories', [CatalogController::class, 'categories']);
+        Route::get('/technicians', [CatalogController::class, 'technicians'])
+            ->middleware('role:supervisor,admin');
     });
 
     // Knowledge Base (read: all authenticated; write: staff)

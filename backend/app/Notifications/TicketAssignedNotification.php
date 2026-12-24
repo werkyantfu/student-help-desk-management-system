@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Notifications\Notification;
 
-class TicketAssignedNotification extends Notification implements ShouldQueue
+/**
+ * Sent to:
+ *  - The assigned technician (they have new work).
+ *  - The student who owns the ticket (their ticket has been picked up).
+ */
+class TicketAssignedNotification extends Notification
 {
-    use Queueable;
+    public function __construct(
+        private readonly Ticket $ticket,
+        private readonly User $assignedTo,
+    ) {}
 
     /**
      * @return array<int, string>
@@ -26,7 +34,14 @@ class TicketAssignedNotification extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            // TODO: Populate notification payload.
+            'type'          => 'ticket.assigned',
+            'ticket_id'     => $this->ticket->id,
+            'ticket_code'   => $this->ticket->ticket_code,
+            'title'         => $this->ticket->title,
+            'assigned_to'   => [
+                'id'        => $this->assignedTo->id,
+                'full_name' => $this->assignedTo->full_name,
+            ],
         ];
     }
 }

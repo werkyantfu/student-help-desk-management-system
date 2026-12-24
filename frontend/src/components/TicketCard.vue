@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router';
 import StatusBadge from './StatusBadge.vue';
 import PriorityBadge from './PriorityBadge.vue';
 import SlaTimer from './SlaTimer.vue';
+import { formatDate } from '../utils/formatDate.js';
 const props = defineProps({ ticket: Object });
 const router = useRouter();
 </script>
@@ -21,7 +22,7 @@ const router = useRouter();
     </div>
     <div class="ticket-footer">
       <SlaTimer :due-at="ticket.due_at" :is-overdue="ticket.is_overdue" />
-      <span style="font-size:0.72rem;color:var(--gray-400)">{{ new Date(ticket.created_at).toLocaleDateString() }}</span>
+      <span style="font-size:0.72rem;color:var(--gray-400)">{{ formatDate(ticket.created_at) }}</span>
     </div>
   </div>
 </template>

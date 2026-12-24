@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Requests\Tickets;
 
 use App\Enums\Role;
+use App\Enums\TicketStatus;
+use App\Models\Ticket;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class ReopenTicketRequest extends FormRequest
 {
@@ -22,5 +25,39 @@ class ReopenTicketRequest extends FormRequest
         return [
             'reason' => ['required', 'string', 'max:500'],
         ];
+    }
+
+    /**
+     * Verify the ticket is actually in a reopenable state before the
+     * WorkflowService throws an exception about it.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v): void {
+            /** @var Ticket|null $ticket */
+            $ticket = $this->route('ticket');
+
+            if ($ticket === null) {
+                return;
+            }
+
+            if (! $ticket->status->canTransitionTo(TicketStatus::Reopened)) {
+                $v->errors()->add(
+                    'reason',
+                    sprintf(
+                        'A ticket in "%s" status cannot be reopened.',
+                        $ticket->status->value
+                    )
+                );
+            }
+
+            // Also confirm this student owns the ticket (belt-and-suspenders
+            // alongside TicketPolicy::reopen).
+            $user = $this->user();
+
+            if ($user !== null && $ticket->student_id !== $user->id) {
+                $v->errors()->add('reason', 'You can only reopen your own tickets.');
+            }
+        });
     }
 }

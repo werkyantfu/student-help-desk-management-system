@@ -1,13 +1,14 @@
 <script setup>
-import StaffLayout from '../../layouts/StaffLayout.vue';
+import AdminLayout from '../../layouts/AdminLayout.vue';
+import { Settings } from 'lucide-vue-next';
 import { useAuthStore } from '../../stores/auth.js';
 const auth = useAuthStore();
 const roleColor = { student:'var(--success)', technician:'#7c3aed', supervisor:'var(--warning)', admin:'var(--danger)' };
 </script>
 
 <template>
-  <StaffLayout>
-    <div class="page-header"><h1 class="page-title">⚙️ Settings</h1></div>
+  <AdminLayout>
+    <div class="page-header"><h1 class="page-title"><Settings :size="20" style="vertical-align:-3px" /> Settings</h1></div>
     <div style="max-width:520px">
       <div class="card" style="margin-bottom:1rem">
         <h3 style="margin-bottom:1rem">Account Information</h3>
@@ -37,9 +38,9 @@ const roleColor = { student:'var(--success)', technician:'#7c3aed', supervisor:'
         <div style="font-size:0.85rem;color:var(--gray-600);line-height:2">
           <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--gray-100);padding:0.3rem 0"><span>Application</span><span style="font-weight:500">KIoT Help Desk</span></div>
           <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--gray-100);padding:0.3rem 0"><span>Version</span><span style="font-weight:500">1.0.0</span></div>
-          <div style="display:flex;justify-content:space-between;padding:0.3rem 0"><span>Stack</span><span style="font-weight:500">Laravel 12 · Vue 3 · PostgreSQL 19</span></div>
+          <div style="display:flex;justify-content:space-between;padding:0.3rem 0"><span>Stack</span><span style="font-weight:500">Laravel 12 · Vue 3 · PostgreSQL 17</span></div>
         </div>
       </div>
     </div>
-  </StaffLayout>
+  </AdminLayout>
 </template>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
@@ -16,8 +17,14 @@ class LoginController extends Controller
     {
         $data = $request->validated();
 
+        // Accept either an email address or a university_id in the `login` field.
+        $login = $data['login'];
+        $isEmail = filter_var($login, FILTER_VALIDATE_EMAIL) !== false;
+
         /** @var User|null $user */
-        $user = User::where('email', $data['email'])->first();
+        $user = $isEmail
+            ? User::where('email', $login)->first()
+            : User::where('university_id', $login)->first();
 
         if ($user === null || ! Hash::check($data['password'], $user->password)) {
             if ($user !== null) {
@@ -31,6 +38,10 @@ class LoginController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
+        if (! $user->is_active) {
+            return response()->json(['message' => 'Account is deactivated.'], 403);
+        }
+
         if ($user->isLocked()) {
             return response()->json([
                 'message'      => 'Account is temporarily locked.',
@@ -38,11 +49,7 @@ class LoginController extends Controller
             ], 423);
         }
 
-        if (! $user->is_active) {
-            return response()->json(['message' => 'Account is deactivated.'], 403);
-        }
-
-        // Reset failed attempts on successful login.
+        // Reset brute-force counters on successful login.
         $user->failed_attempts = 0;
         $user->locked_until    = null;
         $user->save();
@@ -50,16 +57,18 @@ class LoginController extends Controller
         $token = $user->createToken('api')->plainTextToken;
 
         return response()->json([
-            'user'  => [
-                'id'            => $user->id,
-                'university_id' => $user->university_id,
-                'full_name'     => $user->full_name,
-                'email'         => $user->email,
-                'role'          => $user->role->value,
-                'department_id' => $user->department_id,
-                'is_active'     => $user->is_active,
-            ],
+            'user'  => UserResource::make($user)->resolve(),
             'token' => $token,
         ]);
+    }
+
+    /**
+     * Shared user payload shape used by login and /me.
+     *
+     * @return array<string, mixed>
+     */
+    public static function userPayload(User $user): array
+    {
+        return UserResource::make($user)->resolve();
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Requests\Admin\StoreUserRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class UserController extends Controller
             ->orderBy('full_name')
             ->paginate(20);
 
-        return response()->json($users);
+        return response()->json(UserResource::collection($users)->response()->getData(true));
     }
 
     public function store(StoreUserRequest $request): JsonResponse
@@ -38,7 +39,7 @@ class UserController extends Controller
 
     public function show(User $user): JsonResponse
     {
-        return response()->json($user->load('department'));
+        return response()->json(UserResource::make($user)->resolve());
     }
 
     public function update(Request $request, User $user): JsonResponse

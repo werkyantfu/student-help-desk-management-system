@@ -7,7 +7,7 @@ import GuestLayout from '../../layouts/GuestLayout.vue';
 const router = useRouter();
 const route  = useRoute();
 const auth   = useAuthStore();
-const form   = ref({ email: '', password: '' });
+const form   = ref({ login: '', password: '' });
 const busy   = ref(false);
 const error  = ref('');
 const showPw = ref(false);
@@ -41,8 +41,8 @@ function roleDash(role) {
       </div>
 
       <div class="form-group" style="margin-bottom:1rem">
-        <label class="label">Email address</label>
-        <input v-model="form.email" type="email" class="input" required placeholder="you@kiot.edu.et" autocomplete="email" />
+        <label class="label">Email or university ID</label>
+        <input v-model="form.login" type="text" class="input" required placeholder="you@kiot.edu.et or STU-0001" autocomplete="username" />
       </div>
 
       <div class="form-group" style="margin-bottom:1.5rem;position:relative">

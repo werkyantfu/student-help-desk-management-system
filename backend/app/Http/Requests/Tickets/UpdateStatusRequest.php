@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Tickets;
 
+use App\Enums\Role;
 use App\Enums\TicketStatus;
+use App\Models\Ticket;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Validator;
 
 class UpdateStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+
+        // Students cannot change status directly (they use the reopen endpoint).
+        return $user !== null && $user->role->isStaff();
     }
 
     /**
@@ -23,5 +29,51 @@ class UpdateStatusRequest extends FormRequest
         return [
             'status' => ['required', new Enum(TicketStatus::class)],
         ];
+    }
+
+    /**
+     * After confirming the value is a valid enum member, verify the transition
+     * is permitted from the ticket's current status. This surfaces as a clean
+     * 422 validation error rather than an exception from WorkflowService.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v): void {
+            if ($v->errors()->has('status')) {
+                return; // already failed enum check
+            }
+
+            /** @var Ticket|null $ticket */
+            $ticket = $this->route('ticket');
+
+            if ($ticket === null) {
+                return;
+            }
+
+            $to = TicketStatus::tryFrom((string) $this->input('status'));
+
+            if ($to === null) {
+                return; // caught by enum rule above
+            }
+
+            $from = $ticket->status;
+
+            if (! $from->canTransitionTo($to)) {
+                $allowed = array_map(
+                    static fn (TicketStatus $s) => $s->value,
+                    $from->allowedTransitions()
+                );
+
+                $v->errors()->add(
+                    'status',
+                    sprintf(
+                        'Cannot transition from "%s" to "%s". Allowed: [%s].',
+                        $from->value,
+                        $to->value,
+                        implode(', ', $allowed) ?: 'none'
+                    )
+                );
+            }
+        });
     }
 }

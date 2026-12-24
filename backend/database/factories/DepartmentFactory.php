@@ -20,7 +20,10 @@ class DepartmentFactory extends Factory
     public function definition(): array
     {
         return [
-            // TODO: Define factory attributes.
+            'name'          => $this->faker->unique()->words(2, true),
+            'code'          => strtoupper($this->faker->unique()->bothify('??##')),
+            'supervisor_id' => null,
+            'is_active'     => true,
         ];
     }
 }

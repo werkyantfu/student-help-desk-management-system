@@ -8,8 +8,15 @@ const routes = [
   { path: '/forgot-password', name: 'ForgotPassword', component: () => import('../views/auth/ForgotPasswordView.vue'), meta: { guest: true } },
   { path: '/reset-password',  name: 'ResetPassword',  component: () => import('../views/auth/ResetPasswordView.vue'),  meta: { guest: true } },
 
-  // ── Root redirect ─────────────────────────────────────────────────
-  { path: '/', redirect: '/my-tickets' },
+  // ── Root redirect (role-aware, resolved in guards) ─────────────────
+  { path: '/', name: 'Root', redirect: '/login' },
+
+  // ── Role dashboards ──────────────────────────────────────────────────
+  { path: '/student/dashboard',     name: 'StudentDashboard',     component: () => import('../views/student/StudentDashboardView.vue'),        meta: { requiresAuth: true, roles: ['student'] } },
+  { path: '/technician/dashboard',  name: 'TechnicianDashboard',  component: () => import('../views/technician/TechnicianDashboardView.vue'),   meta: { requiresAuth: true, roles: ['technician'] } },
+  { path: '/supervisor/dashboard',  name: 'SupervisorDashboard',  component: () => import('../views/supervisor/SupervisorDashboardView.vue'),   meta: { requiresAuth: true, roles: ['supervisor'] } },
+  { path: '/admin/dashboard',       name: 'AdminDashboard',      component: () => import('../views/admin/AdminDashboardView.vue'),            meta: { requiresAuth: true, roles: ['admin'] } },
+  { path: '/supervisor/reports',    name: 'SupervisorReports',    component: () => import('../views/supervisor/ReportsView.vue'),              meta: { requiresAuth: true, roles: ['supervisor', 'admin'] } },
 
   // ── Student ───────────────────────────────────────────────────────
   { path: '/my-tickets',  name: 'MyTickets',    component: () => import('../views/student/MyTicketsView.vue'),    meta: { requiresAuth: true, roles: ['student'] } },
