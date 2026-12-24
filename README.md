@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # KIoT Campus Student Help Desk Management System
 
 A three-tier web application for managing student complaints and support tickets at Kotebe University of Education IoT Campus.
@@ -153,3 +154,7 @@ student_help_disk_managment_system/
 ├── docs/              SRS, diagrams, test plan
 └── ops/               PostgreSQL config and backup scripts
 ```
+=======
+# student-help-desk-management-system
+KIOT Student Help Desk Management System
+>>>>>>> origin/main
