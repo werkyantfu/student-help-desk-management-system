@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\KnowledgeBase;
 
-use App\Enums\Role;
 use App\Models\KnowledgeBaseArticle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,16 +24,26 @@ class ArticleController extends Controller
             $query->forDepartment((int) $request->input('department_id'));
         }
 
-        return response()->json($query->orderByDesc('updated_at')->paginate(20));
+        if ($request->filled('q')) {
+            $term = mb_strtolower(trim((string) $request->input('q')));
+            $query->where(function ($sub) use ($term): void {
+                $sub->whereRaw('LOWER(title) LIKE ?', ["%{$term}%"])
+                    ->orWhereRaw('LOWER(body) LIKE ?', ["%{$term}%"]);
+            });
+        }
+
+        $perPage = max(1, min(100, (int) $request->input('per_page', 12)));
+
+        return response()->json($query->orderByDesc('updated_at')->paginate($perPage));
     }
 
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
             'department_id' => ['required', 'integer', 'exists:departments,id'],
-            'title'         => ['required', 'string', 'max:255'],
-            'body'          => ['required', 'string'],
-            'is_published'  => ['sometimes', 'boolean'],
+            'title' => ['required', 'string', 'max:255'],
+            'body' => ['required', 'string'],
+            'is_published' => ['sometimes', 'boolean'],
         ]);
 
         $article = KnowledgeBaseArticle::create([
@@ -45,16 +54,20 @@ class ArticleController extends Controller
         return response()->json($article, 201);
     }
 
-    public function show(KnowledgeBaseArticle $article): JsonResponse
+    public function show(Request $request, KnowledgeBaseArticle $article): JsonResponse
     {
+        if (! $article->is_published && ! $request->user()?->role->isStaff()) {
+            return response()->json(['message' => 'Article not found.'], 404);
+        }
+
         return response()->json($article->load(['department', 'author']));
     }
 
     public function update(Request $request, KnowledgeBaseArticle $article): JsonResponse
     {
         $data = $request->validate([
-            'title'        => ['sometimes', 'string', 'max:255'],
-            'body'         => ['sometimes', 'string'],
+            'title' => ['sometimes', 'string', 'max:255'],
+            'body' => ['sometimes', 'string'],
             'is_published' => ['sometimes', 'boolean'],
         ]);
 

@@ -1,14 +1,14 @@
 flowchart LR
-  Student["Student"]
-  Technician["Technician"]
-  Supervisor["Supervisor"]
-  Admin["Admin"]
+  Student["Student (Service Requester)"]
+  Technician["Support Technician"]
+  FacilityServiceManager["Facility Service Manager"]
+  Admin["System Administrator"]
 
   subgraph HelpDesk["KIoT Student Help Desk"]
-    UC1["Submit Ticket"]
-    UC2["Track & Reopen Ticket"]
-    UC3["Assign & Escalate Ticket"]
-    UC4["Resolve Ticket & Comment"]
+    UC1["Submit Support Request"]
+    UC2["Track & Reopen Support Request"]
+    UC3["Assign & Escalate Support Request"]
+    UC4["Resolve Support Request & Comment"]
     UC5["Manage Knowledge Base"]
     UC6["Manage Users, Departments & Reports"]
   end
@@ -16,6 +16,6 @@ flowchart LR
   Student --> UC1
   Student --> UC2
   Technician --> UC4
-  Supervisor --> UC3
+  FacilityServiceManager --> UC3
   Admin --> UC5
   Admin --> UC6

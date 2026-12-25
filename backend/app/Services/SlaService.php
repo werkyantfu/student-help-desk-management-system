@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\TicketStatus;
+use App\Enums\SupportRequestStatus;
 use App\Models\Category;
-use App\Models\Ticket;
+use App\Models\SupportRequest;
 use Carbon\CarbonImmutable;
 
 class SlaService
@@ -20,7 +20,7 @@ class SlaService
      * Re-evaluate whether a ticket is overdue and persist the flag.
      * Call this from the scheduler or after each status change.
      */
-    public function evaluate(Ticket $ticket): void
+    public function evaluate(SupportRequest $ticket): void
     {
         if ($ticket->status->isTerminal()) {
             $ticket->is_overdue = false;
@@ -46,10 +46,10 @@ class SlaService
      */
     public function autoClose(): int
     {
-        return Ticket::withStatus(TicketStatus::Resolved)
+        return SupportRequest::withStatus(SupportRequestStatus::Resolved)
             ->where('resolved_at', '<=', now()->subHours(72))
             ->update([
-                'status'    => TicketStatus::Closed->value,
+                'status' => SupportRequestStatus::Closed->value,
                 'closed_at' => now(),
             ]);
     }

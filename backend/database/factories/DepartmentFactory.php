@@ -20,10 +20,10 @@ class DepartmentFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'          => $this->faker->unique()->words(2, true),
-            'code'          => strtoupper($this->faker->unique()->bothify('??##')),
-            'supervisor_id' => null,
-            'is_active'     => true,
+            'name' => $this->faker->unique()->words(2, true),
+            'code' => strtoupper($this->faker->unique()->bothify('??##')),
+            'facility_service_manager_id' => null,
+            'is_active' => true,
         ];
     }
 }

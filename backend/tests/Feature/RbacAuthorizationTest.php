@@ -6,7 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\Ticket;
+use App\Models\SupportRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
@@ -30,37 +30,37 @@ class RbacAuthorizationTest extends TestCase
 
     private function makeWorld(): array
     {
-        $deptA      = Department::factory()->create();
-        $deptB      = Department::factory()->create();
-        $categoryA  = Category::factory()->create(['department_id' => $deptA->id]);
-        $categoryB  = Category::factory()->create(['department_id' => $deptB->id]);
+        $deptA = Department::factory()->create();
+        $deptB = Department::factory()->create();
+        $categoryA = Category::factory()->create(['department_id' => $deptA->id]);
+        $categoryB = Category::factory()->create(['department_id' => $deptB->id]);
 
-        $supervisorA = User::factory()->supervisor($deptA->id)->create();
-        $deptA->update(['supervisor_id' => $supervisorA->id]);
+        $managerA = User::factory()->facilityServiceManager($deptA->id)->create();
+        $deptA->update(['facility_service_manager_id' => $managerA->id]);
 
-        $techA   = User::factory()->technician($deptA->id)->create();
-        $techB   = User::factory()->technician($deptB->id)->create();
-        $admin   = User::factory()->admin()->create();
+        $techA = User::factory()->technician($deptA->id)->create();
+        $techB = User::factory()->technician($deptB->id)->create();
+        $admin = User::factory()->admin()->create();
         $student = User::factory()->student()->create();
 
         $otherStudent = User::factory()->student()->create();
 
         // Student owns one ticket in dept A (assigned to techA) and one in dept B.
-        $ticketA = Ticket::factory()->create([
-            'student_id'    => $student->id,
+        $ticketA = SupportRequest::factory()->create([
+            'student_id' => $student->id,
             'department_id' => $deptA->id,
-            'category_id'   => $categoryA->id,
-            'assigned_to'   => $techA->id,
+            'category_id' => $categoryA->id,
+            'assigned_to' => $techA->id,
         ]);
 
-        $ticketB = Ticket::factory()->create([
-            'student_id'    => $otherStudent->id,
+        $ticketB = SupportRequest::factory()->create([
+            'student_id' => $otherStudent->id,
             'department_id' => $deptB->id,
-            'category_id'   => $categoryB->id,
-            'assigned_to'   => $techB->id,
+            'category_id' => $categoryB->id,
+            'assigned_to' => $techB->id,
         ]);
 
-        return compact('deptA', 'deptB', 'supervisorA', 'techA', 'techB', 'admin', 'student', 'ticketA', 'ticketB');
+        return compact('deptA', 'deptB', 'managerA', 'techA', 'techB', 'admin', 'student', 'ticketA', 'ticketB');
     }
 
     // ── Role middleware on reports ──────────────────────────────────────────
@@ -79,14 +79,14 @@ class RbacAuthorizationTest extends TestCase
         $this->withToken($this->token($tech))->getJson('/api/reports/summary')->assertStatus(403);
     }
 
-    public function test_supervisor_can_access_reports(): void
+    public function test_facility_service_manager_can_access_reports(): void
     {
-        ['supervisorA' => $supervisor] = $this->makeWorld();
+        ['managerA' => $manager] = $this->makeWorld();
 
-        $this->withToken($this->token($supervisor))
-             ->getJson('/api/reports/summary')
-             ->assertStatus(200)
-             ->assertJsonStructure(['by_status', 'overdue', 'avg_resolution_hours']);
+        $this->withToken($this->token($manager))
+            ->getJson('/api/reports/summary')
+            ->assertStatus(200)
+            ->assertJsonStructure(['by_status', 'overdue', 'avg_resolution_hours']);
     }
 
     public function test_admin_can_access_reports(): void
@@ -105,14 +105,14 @@ class RbacAuthorizationTest extends TestCase
         $this->withToken($this->token($student))->getJson('/api/admin/users')->assertStatus(403);
     }
 
-    public function test_technician_and_supervisor_cannot_manage_users(): void
+    public function test_technician_and_facility_service_manager_cannot_manage_users(): void
     {
         // Both actors are expected to fail; running them in one method is safe
         // because every request asserts a denial.
-        ['techA' => $tech, 'supervisorA' => $supervisor] = $this->makeWorld();
+        ['techA' => $tech, 'managerA' => $manager] = $this->makeWorld();
 
         $this->withToken($this->token($tech))->getJson('/api/admin/users')->assertStatus(403);
-        $this->withToken($this->token($supervisor))->getJson('/api/admin/users')->assertStatus(403);
+        $this->withToken($this->token($manager))->getJson('/api/admin/users')->assertStatus(403);
     }
 
     public function test_admin_can_list_users(): void
@@ -120,22 +120,22 @@ class RbacAuthorizationTest extends TestCase
         ['admin' => $admin] = $this->makeWorld();
 
         $this->withToken($this->token($admin))
-             ->getJson('/api/admin/users')
-             ->assertStatus(200)
-             ->assertJsonStructure(['data']);
+            ->getJson('/api/admin/users')
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     public function test_non_admin_roles_cannot_delete_tickets(): void
     {
-        ['student' => $student, 'supervisorA' => $supervisor, 'ticketA' => $ticket] = $this->makeWorld();
+        ['student' => $student, 'managerA' => $manager, 'ticketA' => $ticket] = $this->makeWorld();
 
         $this->withToken($this->token($student))
-             ->deleteJson("/api/tickets/{$ticket->ticket_code}")
-             ->assertStatus(403);
+            ->deleteJson("/api/tickets/{$ticket->ticket_code}")
+            ->assertStatus(403);
 
-        $this->withToken($this->token($supervisor))
-             ->deleteJson("/api/tickets/{$ticket->ticket_code}")
-             ->assertStatus(403);
+        $this->withToken($this->token($manager))
+            ->deleteJson("/api/tickets/{$ticket->ticket_code}")
+            ->assertStatus(403);
 
         $this->assertDatabaseHas('tickets', ['id' => $ticket->id]);
     }
@@ -145,8 +145,8 @@ class RbacAuthorizationTest extends TestCase
         ['admin' => $admin, 'ticketA' => $ticket] = $this->makeWorld();
 
         $this->withToken($this->token($admin))
-             ->deleteJson("/api/tickets/{$ticket->ticket_code}")
-             ->assertStatus(204);
+            ->deleteJson("/api/tickets/{$ticket->ticket_code}")
+            ->assertStatus(204);
 
         $ticket->refresh();
 
@@ -157,11 +157,11 @@ class RbacAuthorizationTest extends TestCase
 
         $this->assertDatabaseHas('audit_logs', [
             'ticket_id' => $ticket->id,
-            'action'   => 'ticket.deleted',
+            'action' => 'ticket.deleted',
         ]);
     }
 
-    // ── Ticket listing scoping per role ──────────────────────────────────────
+    // ── SupportRequest listing scoping per role ──────────────────────────────────────
 
     public function test_student_only_sees_own_tickets(): void
     {
@@ -190,12 +190,12 @@ class RbacAuthorizationTest extends TestCase
         $this->assertSame([$ticketA->ticket_code], $codes);
     }
 
-    public function test_supervisor_only_sees_own_department_tickets(): void
+    public function test_facility_service_manager_only_sees_own_department_tickets(): void
     {
-        ['supervisorA' => $supervisor, 'ticketA' => $ticketA, 'ticketB' => $ticketB] = $this->makeWorld();
+        ['managerA' => $manager, 'ticketA' => $ticketA, 'ticketB' => $ticketB] = $this->makeWorld();
 
         $codes = array_column(
-            $this->withToken($this->token($supervisor))->getJson('/api/tickets')->json('data'),
+            $this->withToken($this->token($manager))->getJson('/api/tickets')->json('data'),
             'ticket_code'
         );
 
@@ -216,15 +216,15 @@ class RbacAuthorizationTest extends TestCase
         $this->assertContains($ticketB->ticket_code, $codes);
     }
 
-    // ── Ticket detail authorization ─────────────────────────────────────────
+    // ── SupportRequest detail authorization ─────────────────────────────────────────
 
     public function test_student_cannot_view_a_foreign_ticket(): void
     {
         ['student' => $student, 'ticketB' => $ticketB] = $this->makeWorld();
 
         $this->withToken($this->token($student))
-             ->getJson("/api/tickets/{$ticketB->ticket_code}")
-             ->assertStatus(403);
+            ->getJson("/api/tickets/{$ticketB->ticket_code}")
+            ->assertStatus(403);
     }
 
     public function test_assigned_technician_can_view_ticket(): void
@@ -232,9 +232,9 @@ class RbacAuthorizationTest extends TestCase
         ['techB' => $tech, 'ticketB' => $ticketB] = $this->makeWorld();
 
         $this->withToken($this->token($tech))
-             ->getJson("/api/tickets/{$ticketB->ticket_code}")
-             ->assertStatus(200)
-             ->assertJsonPath('ticket_code', $ticketB->ticket_code);
+            ->getJson("/api/tickets/{$ticketB->ticket_code}")
+            ->assertStatus(200)
+            ->assertJsonPath('ticket_code', $ticketB->ticket_code);
     }
 
     // ── Assignment route role gate ────────────────────────────────────────────
@@ -244,9 +244,9 @@ class RbacAuthorizationTest extends TestCase
         ['techA' => $tech, 'ticketA' => $ticket] = $this->makeWorld();
 
         $this->withToken($this->token($tech))
-             ->postJson("/api/tickets/{$ticket->ticket_code}/assign", [
-                 'technician_id' => $tech->id,
-             ])->assertStatus(403);
+            ->postJson("/api/tickets/{$ticket->ticket_code}/assign", [
+                'technician_id' => $tech->id,
+            ])->assertStatus(403);
     }
 
     // ── Direct policy checks (role matrix) ──────────────────────────────────
@@ -260,13 +260,13 @@ class RbacAuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($admin)->allows('assign', $ticket));
     }
 
-    public function test_policy_denies_cross_department_supervisor(): void
+    public function test_policy_denies_cross_department_facility_service_manager(): void
     {
-        ['supervisorA' => $supervisor, 'ticketB' => $ticketB] = $this->makeWorld();
+        ['managerA' => $manager, 'ticketB' => $ticketB] = $this->makeWorld();
 
-        $this->assertFalse(Gate::forUser($supervisor)->allows('view', $ticketB));
-        $this->assertFalse(Gate::forUser($supervisor)->allows('assign', $ticketB));
-        $this->assertTrue(Gate::forUser($supervisor)->denies('delete', $ticketB));
+        $this->assertFalse(Gate::forUser($manager)->allows('view', $ticketB));
+        $this->assertFalse(Gate::forUser($manager)->allows('assign', $ticketB));
+        $this->assertTrue(Gate::forUser($manager)->denies('delete', $ticketB));
     }
 
     // ── Catalog endpoints ──────────────────────────────────────────────────
@@ -276,9 +276,9 @@ class RbacAuthorizationTest extends TestCase
         ['student' => $student, 'deptA' => $deptA] = $this->makeWorld();
 
         $this->withToken($this->token($student))
-             ->getJson('/api/catalog/departments')
-             ->assertStatus(200)
-             ->assertJsonFragment(['id' => $deptA->id]);
+            ->getJson('/api/catalog/departments')
+            ->assertStatus(200)
+            ->assertJsonFragment(['id' => $deptA->id]);
     }
 
     public function test_student_cannot_list_technicians(): void
@@ -286,17 +286,17 @@ class RbacAuthorizationTest extends TestCase
         ['student' => $student] = $this->makeWorld();
 
         $this->withToken($this->token($student))
-             ->getJson('/api/catalog/technicians')
-             ->assertStatus(403);
+            ->getJson('/api/catalog/technicians')
+            ->assertStatus(403);
     }
 
-    public function test_supervisor_can_list_technicians(): void
+    public function test_facility_service_manager_can_list_technicians(): void
     {
-        ['supervisorA' => $supervisor, 'deptA' => $deptA, 'techA' => $techA] = $this->makeWorld();
+        ['managerA' => $manager, 'deptA' => $deptA, 'techA' => $techA] = $this->makeWorld();
 
-        $response = $this->withToken($this->token($supervisor))
-             ->getJson("/api/catalog/technicians?department_id={$deptA->id}")
-             ->assertStatus(200);
+        $response = $this->withToken($this->token($manager))
+            ->getJson("/api/catalog/technicians?department_id={$deptA->id}")
+            ->assertStatus(200);
 
         $ids = array_column($response->json(), 'id');
 

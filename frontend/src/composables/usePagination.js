@@ -12,10 +12,6 @@ export function usePagination(source, onChange) {
   const canPrev     = computed(() => currentPage.value > 1);
   const canNext     = computed(() => currentPage.value < lastPage.value);
 
-  function paramsFor(page) {
-    return (callback) => onChange?.(page, callback);
-  }
-
   function prev() { if (canPrev.value)  onChange?.(currentPage.value - 1); }
   function next() { if (canNext.value) onChange?.(currentPage.value + 1); }
 

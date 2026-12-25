@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('full_name', 150);
             $table->string('email', 255)->unique();
             $table->string('password');
-            $table->string('role', 20)->default(Role::Student->value);
+            $table->string('role', 40)->default(Role::Student->value);
             // department_id is added in 2026_01_01_000003_add_department_id_to_users_table.php
             // to resolve the circular FK between users and departments.
             $table->boolean('is_active')->default(true);

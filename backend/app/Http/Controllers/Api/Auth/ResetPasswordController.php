@@ -16,8 +16,8 @@ class ResetPasswordController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $request->validate([
-            'token'    => ['required', 'string'],
-            'email'    => ['required', 'email'],
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'confirmed', PasswordRule::min(8)->mixedCase()->numbers()],
         ]);
 
@@ -25,9 +25,9 @@ class ResetPasswordController extends Controller
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user, $password): void {
                 $user->forceFill([
-                    'password'         => Hash::make($password),
-                    'failed_attempts'  => 0,
-                    'locked_until'     => null,
+                    'password' => Hash::make($password),
+                    'failed_attempts' => 0,
+                    'locked_until' => null,
                 ])->save();
             }
         );

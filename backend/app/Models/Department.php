@@ -21,7 +21,7 @@ class Department extends Model
     protected $fillable = [
         'name',
         'code',
-        'supervisor_id',
+        'facility_service_manager_id',
         'is_active',
     ];
 
@@ -38,9 +38,9 @@ class Department extends Model
     /**
      * @return BelongsTo<User, $this>
      */
-    public function supervisor(): BelongsTo
+    public function facilityServiceManager(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'supervisor_id');
+        return $this->belongsTo(User::class, 'facility_service_manager_id');
     }
 
     /**
@@ -68,11 +68,11 @@ class Department extends Model
     }
 
     /**
-     * @return HasMany<Ticket, $this>
+     * @return HasMany<SupportRequest, $this>
      */
     public function tickets(): HasMany
     {
-        return $this->hasMany(Ticket::class);
+        return $this->hasMany(SupportRequest::class);
     }
 
     /**

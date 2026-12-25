@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\TicketStatus;
-use App\Models\Ticket;
+use App\Enums\SupportRequestStatus;
+use App\Models\SupportRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -21,13 +21,13 @@ class WorkflowService
 
     // ── Status transition ─────────────────────────────────────────────────────
 
-    public function transition(Ticket $ticket, TicketStatus $to, User $actor): void
+    public function transition(SupportRequest $ticket, SupportRequestStatus $to, User $actor): void
     {
         $from = $ticket->status;
 
         if (! $from->canTransitionTo($to)) {
             throw new UnprocessableEntityHttpException(
-                "Cannot transition ticket from {$from->value} to {$to->value}."
+                "Cannot transition support request from {$from->value} to {$to->value}."
             );
         }
 
@@ -37,15 +37,15 @@ class WorkflowService
 
             $ticket->status = $to;
 
-            if ($to === TicketStatus::PendingUser) {
+            if ($to === SupportRequestStatus::PendingUser) {
                 $ticket->paused_at = now();
             }
 
-            if ($to === TicketStatus::Resolved) {
+            if ($to === SupportRequestStatus::Resolved) {
                 $ticket->resolved_at = now();
             }
 
-            if ($to === TicketStatus::Closed) {
+            if ($to === SupportRequestStatus::Closed) {
                 $ticket->closed_at = now();
             }
 
@@ -64,35 +64,35 @@ class WorkflowService
 
     // ── Assignment ────────────────────────────────────────────────────────────
     // Delegated to AssignmentService; kept as a facade for callers/tests that
-    // treat WorkflowService as the single ticket-lifecycle entry point.
+    // treat WorkflowService as the single support-request lifecycle entry point.
 
-    public function assign(Ticket $ticket, User $technician, User $actor): void
+    public function assign(SupportRequest $ticket, User $technician, User $actor): void
     {
         $this->assignments->assign($ticket, $technician, $actor);
     }
 
     // ── Reopen ────────────────────────────────────────────────────────────────
 
-    public function reopen(Ticket $ticket, User $actor, string $reason): void
+    public function reopen(SupportRequest $ticket, User $actor, string $reason): void
     {
-        if (! $ticket->status->canTransitionTo(TicketStatus::Reopened)) {
+        if (! $ticket->status->canTransitionTo(SupportRequestStatus::Reopened)) {
             throw new UnprocessableEntityHttpException(
-                "Ticket cannot be reopened from status {$ticket->status->value}."
+                "Support request cannot be reopened from status {$ticket->status->value}."
             );
         }
 
         DB::transaction(function () use ($ticket, $actor, $reason): void {
             $old = ['status' => $ticket->status->value];
 
-            $ticket->status      = TicketStatus::Reopened;
+            $ticket->status = SupportRequestStatus::Reopened;
             $ticket->resolved_at = null;
-            $ticket->closed_at   = null;
+            $ticket->closed_at = null;
             $ticket->save();
 
             $this->sla->evaluate($ticket);
 
             $this->audit->ticketAction($ticket->id, 'ticket.reopened', $actor, $old, [
-                'status' => TicketStatus::Reopened->value,
+                'status' => SupportRequestStatus::Reopened->value,
                 'reason' => $reason,
             ]);
 

@@ -22,11 +22,11 @@ class CategoryFactory extends Factory
     public function definition(): array
     {
         return [
-            'department_id'    => Department::factory(),
-            'name'             => $this->faker->unique()->words(3, true),
+            'department_id' => Department::factory(),
+            'name' => $this->faker->unique()->words(3, true),
             'default_priority' => Priority::Medium->value,
-            'sla_hours'        => 8,
-            'is_active'        => true,
+            'sla_hours' => 8,
+            'is_active' => true,
         ];
     }
 }

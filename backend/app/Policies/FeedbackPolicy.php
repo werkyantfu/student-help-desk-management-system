@@ -6,7 +6,7 @@ namespace App\Policies;
 
 use App\Enums\Role;
 use App\Models\Feedback;
-use App\Models\Ticket;
+use App\Models\SupportRequest;
 use App\Models\User;
 
 /**
@@ -14,7 +14,7 @@ use App\Models\User;
  *
  * Rules:
  *  - Create feedback : only the student who owns the ticket (and ticket is Resolved/Closed).
- *  - View feedback   : the student who submitted it, supervisor/admin of the department.
+ *  - View feedback   : the student who submitted it, facility service manager/admin of the department.
  */
 class FeedbackPolicy
 {
@@ -36,7 +36,7 @@ class FeedbackPolicy
      * Business rules (resolved/closed status check, duplicate prevention)
      * remain in the controller.
      */
-    public function create(User $user, Ticket $ticket): bool
+    public function create(User $user, SupportRequest $ticket): bool
     {
         return $user->hasRole(Role::Student)
             && $ticket->student_id === $user->id;
@@ -45,16 +45,16 @@ class FeedbackPolicy
     /**
      * Who can read a feedback record:
      *  - The student who left it.
-     *  - Supervisor of the ticket's department.
+     *  - Facility Service Manager of the ticket's department.
      */
     public function view(User $user, Feedback $feedback): bool
     {
         $ticket = $feedback->ticket;
 
         return match ($user->role) {
-            Role::Student    => $feedback->student_id === $user->id,
-            Role::Supervisor => $ticket->department_id === $user->department_id,
-            default          => false,
+            Role::Student => $feedback->student_id === $user->id,
+            Role::FacilityServiceManager => $ticket->department_id === $user->department_id,
+            default => false,
         };
     }
 }

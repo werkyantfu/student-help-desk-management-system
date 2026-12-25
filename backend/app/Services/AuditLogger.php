@@ -24,12 +24,12 @@ class AuditLogger
     ): AuditLog {
         return AuditLog::create([
             'entity_type' => $entityType,
-            'entity_id'   => (string) $entityId,
-            'action'      => $action,
-            'actor_id'    => $actor?->id,
-            'ticket_id'   => $ticketId,
-            'old_value'   => $old,
-            'new_value'   => $new,
+            'entity_id' => (string) $entityId,
+            'action' => $action,
+            'actor_id' => $actor?->id,
+            'ticket_id' => $ticketId,
+            'old_value' => $old,
+            'new_value' => $new,
         ]);
     }
 

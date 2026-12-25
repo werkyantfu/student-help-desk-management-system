@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Enums\Priority;
 use App\Http\Requests\Admin\StoreCategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rules\Enum;
 
 class CategoryController extends Controller
 {
@@ -21,7 +23,7 @@ class CategoryController extends Controller
     {
         $category = Category::create($request->validated());
 
-        return response()->json($category, 201);
+        return response()->json($category->load('department'), 201);
     }
 
     public function show(Category $category): JsonResponse
@@ -32,15 +34,16 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category): JsonResponse
     {
         $data = $request->validate([
-            'name'             => ['sometimes', 'string', 'max:150'],
-            'default_priority' => ['sometimes', 'string'],
-            'sla_hours'        => ['sometimes', 'integer', 'min:1'],
-            'is_active'        => ['sometimes', 'boolean'],
+            'department_id' => ['sometimes', 'integer', 'exists:departments,id'],
+            'name' => ['sometimes', 'string', 'max:150'],
+            'default_priority' => ['sometimes', new Enum(Priority::class)],
+            'sla_hours' => ['sometimes', 'integer', 'min:1', 'max:720'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
         $category->update($data);
 
-        return response()->json($category->fresh());
+        return response()->json($category->fresh('department'));
     }
 
     public function destroy(Category $category): JsonResponse

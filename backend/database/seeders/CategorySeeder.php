@@ -62,7 +62,7 @@ class CategorySeeder extends Seeder
             'FIN' => [
                 ['Tuition Fee Query',          Priority::Medium, 8],
                 ['Payment Receipt Request',    Priority::Low,   24],
-                ['Scholarship / Bursary Query',Priority::Medium, 8],
+                ['Scholarship / Bursary Query', Priority::Medium, 8],
                 ['Refund Request',             Priority::Medium, 8],
                 ['Bank Letter Request',        Priority::Low,   24],
                 ['Overdue Balance Notice',     Priority::High,   4],
@@ -103,7 +103,7 @@ class CategorySeeder extends Seeder
                 ['Plumbing Issue',           Priority::High,   4],
                 ['Broken Furniture',         Priority::Medium, 8],
                 ['Classroom Cleanliness',    Priority::Low,   24],
-                ['Pest / Infestation Report',Priority::High,   4],
+                ['Pest / Infestation Report', Priority::High,   4],
                 ['Lift / Elevator Fault',    Priority::High,   4],
                 ['General Maintenance',      Priority::Low,   24],
             ],
@@ -183,6 +183,7 @@ class CategorySeeder extends Seeder
                 // Skip gracefully if the department wasn't seeded for some reason
                 // (should never happen when called after DepartmentSeeder).
                 $this->command?->warn("Department [{$deptCode}] not found — skipping its categories.");
+
                 continue;
             }
 
@@ -190,12 +191,12 @@ class CategorySeeder extends Seeder
                 Category::firstOrCreate(
                     [
                         'department_id' => $dept->id,
-                        'name'          => $name,
+                        'name' => $name,
                     ],
                     [
                         'default_priority' => $priority->value,
-                        'sla_hours'        => $slaHours,
-                        'is_active'        => true,
+                        'sla_hours' => $slaHours,
+                        'is_active' => true,
                     ]
                 );
             }

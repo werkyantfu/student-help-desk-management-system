@@ -22,11 +22,11 @@ class StoreCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'department_id'    => ['required', 'integer', 'exists:departments,id'],
-            'name'             => ['required', 'string', 'max:150'],
+            'department_id' => ['required', 'integer', 'exists:departments,id'],
+            'name' => ['required', 'string', 'max:150'],
             'default_priority' => ['required', new Enum(Priority::class)],
-            'sla_hours'        => ['required', 'integer', 'min:1', 'max:720'],
-            'is_active'        => ['sometimes', 'boolean'],
+            'sla_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

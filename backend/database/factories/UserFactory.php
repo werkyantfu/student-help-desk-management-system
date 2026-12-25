@@ -23,11 +23,11 @@ class UserFactory extends Factory
     {
         return [
             'university_id' => strtoupper($this->faker->unique()->bothify('??-####')),
-            'full_name'     => $this->faker->name(),
-            'email'         => $this->faker->unique()->safeEmail(),
-            'password'      => Hash::make('Password@1'),
-            'role'          => Role::Student->value,
-            'is_active'     => true,
+            'full_name' => $this->faker->name(),
+            'email' => $this->faker->unique()->safeEmail(),
+            'password' => Hash::make('Password@1'),
+            'role' => Role::Student->value,
+            'is_active' => true,
             'department_id' => null,
         ];
     }
@@ -42,9 +42,9 @@ class UserFactory extends Factory
         return $this->state(['role' => Role::Technician->value, 'department_id' => $departmentId]);
     }
 
-    public function supervisor(int $departmentId): static
+    public function facilityServiceManager(int $departmentId): static
     {
-        return $this->state(['role' => Role::Supervisor->value, 'department_id' => $departmentId]);
+        return $this->state(['role' => Role::FacilityServiceManager->value, 'department_id' => $departmentId]);
     }
 
     public function admin(): static

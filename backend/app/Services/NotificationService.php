@@ -4,52 +4,69 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\TicketStatus;
+use App\Enums\Role;
+use App\Enums\SupportRequestStatus;
 use App\Models\Department;
-use App\Models\Ticket;
-use App\Models\TicketComment;
+use App\Models\SupportRequest;
+use App\Models\SupportRequestComment;
 use App\Models\User;
-use App\Notifications\TicketAssignedNotification;
-use App\Notifications\TicketCommentedNotification;
-use App\Notifications\TicketOverdueNotification;
-use App\Notifications\TicketReopenedNotification;
-use App\Notifications\TicketStatusChangedNotification;
-use App\Notifications\TicketSubmittedNotification;
+use App\Notifications\SupportRequestAssignedNotification;
+use App\Notifications\SupportRequestCommentedNotification;
+use App\Notifications\SupportRequestOverdueNotification;
+use App\Notifications\SupportRequestReopenedNotification;
+use App\Notifications\SupportRequestStatusChangedNotification;
+use App\Notifications\SupportRequestSubmittedNotification;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 
 /**
  * Central service that decides WHO receives WHICH notification for each
- * ticket lifecycle event. All dispatches are synchronous (no ShouldQueue).
+ * support request lifecycle event. All dispatches are synchronous (no ShouldQueue).
  *
  * Recipient rules
  * ───────────────
- * ticket.submitted       → department supervisor
- * ticket.assigned        → assigned technician + ticket student
- * ticket.status_changed  → ticket student; also technician if status = pending_user
+ * ticket.submitted       → department facility service manager
+ * ticket.assigned        → assigned technician + support request student
+ * ticket.status_changed  → support request student; also technician if status = pending_user
  * ticket.commented       → student (public comment by staff)
- *                        → technician (comment by student/supervisor)
+ *                        → technician (comment by student/facility service manager)
  *                        → internal notes are NOT sent to students
- * ticket.reopened        → department supervisor + assigned technician (if any)
- * ticket.overdue         → assigned technician + department supervisor
+ * ticket.reopened        → department facility service manager + assigned technician (if any)
+ * ticket.overdue         → assigned technician + department facility service manager
  */
 class NotificationService
 {
     // ── Public API ────────────────────────────────────────────────────────────
 
-    public function ticketSubmitted(Ticket $ticket): void
+    public function ticketSubmitted(SupportRequest $ticket): void
     {
-        $supervisor = $this->departmentSupervisor($ticket);
+        $ticket->loadMissing('department');
+        $notification = new SupportRequestSubmittedNotification($ticket);
 
-        if ($supervisor !== null) {
-            $supervisor->notify(new TicketSubmittedNotification($ticket));
+        $manager = $this->departmentFacilityServiceManager($ticket);
+
+        if ($manager !== null) {
+            $manager->notify($notification);
+        } else {
+            // Fallback: if the department has no assigned Facility Service Manager,
+            // alert active System Administrators so no request goes unnoticed.
+            $admins = $this->activeAdmins();
+            if ($admins->isNotEmpty()) {
+                $this->sendToAll($admins, $notification);
+            }
+        }
+
+        // Also send a real confirmation notification to the submitting student.
+        $student = $ticket->student ?? User::find($ticket->student_id);
+        if ($student !== null && ($manager === null || $student->id !== $manager->id)) {
+            $student->notify($notification);
         }
     }
 
-    public function ticketAssigned(Ticket $ticket, User $assignedTo): void
+    public function ticketAssigned(SupportRequest $ticket, User $assignedTo): void
     {
-        $notification = new TicketAssignedNotification($ticket, $assignedTo);
+        $notification = new SupportRequestAssignedNotification($ticket, $assignedTo);
 
         // Notify the technician who was assigned.
         $assignedTo->notify($notification);
@@ -61,31 +78,31 @@ class NotificationService
         }
     }
 
-    public function ticketStatusChanged(Ticket $ticket, TicketStatus $from, TicketStatus $to): void
+    public function ticketStatusChanged(SupportRequest $ticket, SupportRequestStatus $from, SupportRequestStatus $to): void
     {
-        $notification = new TicketStatusChangedNotification($ticket, $from, $to);
+        $notification = new SupportRequestStatusChangedNotification($ticket, $from, $to);
 
         // Always notify the student.
         $student = $ticket->student ?? User::find($ticket->student_id);
         $student?->notify($notification);
 
         // If the ticket is now waiting on the user, also remind the technician.
-        if ($to === TicketStatus::PendingUser && $ticket->assigned_to !== null) {
+        if ($to === SupportRequestStatus::PendingUser && $ticket->assigned_to !== null) {
             $technician = $ticket->assignee ?? User::find($ticket->assigned_to);
             $technician?->notify($notification);
         }
     }
 
-    public function ticketCommented(Ticket $ticket, TicketComment $comment, User $author): void
+    public function ticketCommented(SupportRequest $ticket, SupportRequestComment $comment, User $author): void
     {
-        $notification = new TicketCommentedNotification($ticket, $comment, $author);
+        $notification = new SupportRequestCommentedNotification($ticket, $comment, $author);
 
         if ($comment->is_internal) {
-            // Internal notes: only notify staff (supervisor + assigned technician).
+            // Internal notes: only notify staff (facility service manager + assigned technician).
             // The student must never see internal notes via notifications.
-            $supervisor = $this->departmentSupervisor($ticket);
-            if ($supervisor !== null && $supervisor->id !== $author->id) {
-                $supervisor->notify($notification);
+            $manager = $this->departmentFacilityServiceManager($ticket);
+            if ($manager !== null && $manager->id !== $author->id) {
+                $manager->notify($notification);
             }
 
             if ($ticket->assigned_to !== null) {
@@ -103,13 +120,18 @@ class NotificationService
         $this->sendToAll($recipients, $notification);
     }
 
-    public function ticketReopened(Ticket $ticket, User $reopenedBy, string $reason): void
+    public function ticketReopened(SupportRequest $ticket, User $reopenedBy, string $reason): void
     {
-        $notification = new TicketReopenedNotification($ticket, $reopenedBy, $reason);
+        $notification = new SupportRequestReopenedNotification($ticket, $reopenedBy, $reason);
 
-        $supervisor = $this->departmentSupervisor($ticket);
-        if ($supervisor !== null) {
-            $supervisor->notify($notification);
+        $manager = $this->departmentFacilityServiceManager($ticket);
+        if ($manager !== null) {
+            $manager->notify($notification);
+        } else {
+            $admins = $this->activeAdmins();
+            if ($admins->isNotEmpty()) {
+                $this->sendToAll($admins, $notification);
+            }
         }
 
         if ($ticket->assigned_to !== null) {
@@ -118,20 +140,25 @@ class NotificationService
         }
     }
 
-    public function ticketOverdue(Ticket $ticket): void
+    public function ticketOverdue(SupportRequest $ticket): void
     {
-        $notification = new TicketOverdueNotification($ticket);
+        $notification = new SupportRequestOverdueNotification($ticket);
 
-        $supervisor = $this->departmentSupervisor($ticket);
-        if ($supervisor !== null) {
-            $supervisor->notify($notification);
+        $manager = $this->departmentFacilityServiceManager($ticket);
+        if ($manager !== null) {
+            $manager->notify($notification);
+        } else {
+            $admins = $this->activeAdmins();
+            if ($admins->isNotEmpty()) {
+                $this->sendToAll($admins, $notification);
+            }
         }
 
         if ($ticket->assigned_to !== null) {
             $technician = $ticket->assignee ?? User::find($ticket->assigned_to);
             if ($technician !== null) {
-                // Avoid duplicate if supervisor == technician (edge case).
-                if ($supervisor === null || $technician->id !== $supervisor->id) {
+                // Avoid duplicate if facility service manager == technician (edge case).
+                if ($manager === null || $technician->id !== $manager->id) {
                     $technician->notify($notification);
                 }
             }
@@ -140,16 +167,26 @@ class NotificationService
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private function departmentSupervisor(Ticket $ticket): ?User
+    /**
+     * @return Collection<int, User>
+     */
+    private function activeAdmins(): Collection
+    {
+        return User::where('role', Role::Admin->value)
+            ->where('is_active', true)
+            ->get();
+    }
+
+    private function departmentFacilityServiceManager(SupportRequest $ticket): ?User
     {
         /** @var Department|null $dept */
         $dept = $ticket->department ?? Department::find($ticket->department_id);
 
-        if ($dept === null || $dept->supervisor_id === null) {
+        if ($dept === null || $dept->facility_service_manager_id === null) {
             return null;
         }
 
-        return $dept->supervisor ?? User::find($dept->supervisor_id);
+        return $dept->facilityServiceManager ?? User::find($dept->facility_service_manager_id);
     }
 
     /**
@@ -158,7 +195,7 @@ class NotificationService
      *
      * @return Collection<int, User>
      */
-    private function publicCommentRecipients(Ticket $ticket, User $author): Collection
+    private function publicCommentRecipients(SupportRequest $ticket, User $author): Collection
     {
         $ids = collect();
 
@@ -170,10 +207,10 @@ class NotificationService
             $ids->push($ticket->assigned_to);
         }
 
-        // The department supervisor.
+        // The department facility service manager.
         $dept = $ticket->department ?? Department::find($ticket->department_id);
-        if ($dept?->supervisor_id !== null) {
-            $ids->push($dept->supervisor_id);
+        if ($dept?->facility_service_manager_id !== null) {
+            $ids->push($dept->facility_service_manager_id);
         }
 
         return User::whereIn('id', $ids->unique()->filter()->values())

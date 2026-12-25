@@ -21,9 +21,9 @@ class RegisterRequest extends FormRequest
     {
         return [
             'university_id' => ['required', 'string', 'max:50', 'unique:users,university_id'],
-            'full_name'     => ['required', 'string', 'max:150'],
-            'email'         => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
-            'password'      => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
+            'full_name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
             // `role` is intentionally not accepted — self-registration is always Student.
             // Role assignment is an admin-only operation via /api/admin/users.
         ];

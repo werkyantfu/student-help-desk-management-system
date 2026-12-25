@@ -20,10 +20,10 @@ class StoreDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'          => ['required', 'string', 'max:150', 'unique:departments,name'],
-            'code'          => ['required', 'string', 'max:20', 'unique:departments,code'],
-            'supervisor_id' => ['nullable', 'integer', 'exists:users,id'],
-            'is_active'     => ['sometimes', 'boolean'],
+            'name' => ['required', 'string', 'max:150', 'unique:departments,name'],
+            'code' => ['required', 'string', 'max:20', 'unique:departments,code'],
+            'facility_service_manager_id' => ['nullable', 'integer', 'exists:users,id'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

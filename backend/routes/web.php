@@ -8,5 +8,5 @@ use Illuminate\Support\Facades\Route;
 // '/' advertises the API entry point; '/up' is Laravel's health route.
 Route::get('/', fn () => response()->json([
     'name' => 'KIoT Campus Student Help Desk API',
-    'api'  => url('/api'),
+    'api' => url('/api'),
 ]));

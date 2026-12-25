@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\TicketStatus;
-use App\Models\Ticket;
+use App\Enums\SupportRequestStatus;
+use App\Models\SupportRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ticket assignment orchestration.
+ * SupportRequest assignment orchestration.
  *
  * Sets the assignee, moves open/reopened tickets into the "assigned" state,
  * writes the audit trail and notifies the technician plus the student — all
@@ -23,25 +23,25 @@ class AssignmentService
         private readonly NotificationService $notifications,
     ) {}
 
-    public function assign(Ticket $ticket, User $technician, User $actor): void
+    public function assign(SupportRequest $ticket, User $technician, User $actor): void
     {
         DB::transaction(function () use ($ticket, $technician, $actor): void {
             $old = [
                 'assigned_to' => $ticket->assigned_to,
-                'status'      => $ticket->status->value,
+                'status' => $ticket->status->value,
             ];
 
             $ticket->assigned_to = $technician->id;
 
-            if ($ticket->status === TicketStatus::Open || $ticket->status === TicketStatus::Reopened) {
-                $ticket->status = TicketStatus::Assigned;
+            if ($ticket->status === SupportRequestStatus::Open || $ticket->status === SupportRequestStatus::Reopened) {
+                $ticket->status = SupportRequestStatus::Assigned;
             }
 
             $ticket->save();
 
             $this->audit->ticketAction($ticket->id, 'ticket.assigned', $actor, $old, [
                 'assigned_to' => $technician->id,
-                'status'      => $ticket->status->value,
+                'status' => $ticket->status->value,
             ]);
 
             $this->notifications->ticketAssigned($ticket, $technician);

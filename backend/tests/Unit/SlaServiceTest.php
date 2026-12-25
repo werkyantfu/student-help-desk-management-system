@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Enums\TicketStatus;
+use App\Enums\SupportRequestStatus;
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\Ticket;
+use App\Models\SupportRequest;
 use App\Models\User;
 use App\Services\SlaService;
 use Carbon\CarbonImmutable;
@@ -20,19 +20,19 @@ class SlaServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->sla = new SlaService();
+        $this->sla = new SlaService;
     }
 
-    private function makeTicket(array $state = []): Ticket
+    private function makeTicket(array $state = []): SupportRequest
     {
-        $dept     = Department::factory()->create();
+        $dept = Department::factory()->create();
         $category = Category::factory()->create(['department_id' => $dept->id]);
-        $student  = User::factory()->student()->create();
+        $student = User::factory()->student()->create();
 
-        return Ticket::factory()->create(array_merge([
-            'student_id'    => $student->id,
+        return SupportRequest::factory()->create(array_merge([
+            'student_id' => $student->id,
             'department_id' => $dept->id,
-            'category_id'   => $category->id,
+            'category_id' => $category->id,
         ], $state));
     }
 
@@ -40,11 +40,11 @@ class SlaServiceTest extends TestCase
 
     public function test_due_at_is_category_sla_hours_after_creation_time(): void
     {
-        $dept     = Department::factory()->create();
+        $dept = Department::factory()->create();
         $category = Category::factory()->create(['department_id' => $dept->id, 'sla_hours' => 24]);
 
         $from = CarbonImmutable::parse('2026-05-01 08:00:00');
-        $due  = $this->sla->dueAt($category, $from);
+        $due = $this->sla->dueAt($category, $from);
 
         $this->assertTrue($due->equalTo($from->addHours(24)));
     }
@@ -73,11 +73,11 @@ class SlaServiceTest extends TestCase
 
     public function test_pending_user_status_clears_overdue_flag(): void
     {
-        // Ticket is past due but the SLA clock is paused while waiting on the user.
+        // SupportRequest is past due but the SLA clock is paused while waiting on the user.
         $ticket = $this->makeTicket([
-            'due_at'     => now()->subHours(3),
-            'status'     => TicketStatus::PendingUser->value,
-            'paused_at'  => now(),
+            'due_at' => now()->subHours(3),
+            'status' => SupportRequestStatus::PendingUser->value,
+            'paused_at' => now(),
         ]);
 
         $this->sla->evaluate($ticket);
@@ -89,9 +89,9 @@ class SlaServiceTest extends TestCase
     public function test_terminal_status_clears_overdue_flag(): void
     {
         $ticket = $this->makeTicket([
-            'due_at'     => now()->subHours(3),
-            'status'     => TicketStatus::Closed->value,
-            'closed_at'  => now(),
+            'due_at' => now()->subHours(3),
+            'status' => SupportRequestStatus::Closed->value,
+            'closed_at' => now(),
         ]);
 
         $this->sla->evaluate($ticket);
@@ -105,12 +105,12 @@ class SlaServiceTest extends TestCase
     public function test_auto_close_resolves_tickets_older_than_72_hours(): void
     {
         $old = $this->makeTicket([
-            'status'      => TicketStatus::Resolved->value,
-            'resolved_at'  => now()->subHours(73),
+            'status' => SupportRequestStatus::Resolved->value,
+            'resolved_at' => now()->subHours(73),
         ]);
 
         $recent = $this->makeTicket([
-            'status'      => TicketStatus::Resolved->value,
+            'status' => SupportRequestStatus::Resolved->value,
             'resolved_at' => now()->subHours(2),
         ]);
 
@@ -118,10 +118,10 @@ class SlaServiceTest extends TestCase
 
         $this->assertSame(1, $closed);
 
-        $this->assertSame(TicketStatus::Closed->value, $old->refresh()->status->value);
+        $this->assertSame(SupportRequestStatus::Closed->value, $old->refresh()->status->value);
         $this->assertNotNull($old->closed_at);
 
-        $this->assertSame(TicketStatus::Resolved->value, $recent->refresh()->status->value);
+        $this->assertSame(SupportRequestStatus::Resolved->value, $recent->refresh()->status->value);
         $this->assertNull($recent->closed_at);
     }
 }

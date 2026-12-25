@@ -6,7 +6,7 @@ namespace App\Policies;
 
 use App\Enums\Role;
 use App\Models\Attachment;
-use App\Models\Ticket;
+use App\Models\SupportRequest;
 use App\Models\User;
 
 /**
@@ -14,7 +14,7 @@ use App\Models\User;
  *
  * Rules:
  *  - Upload an attachment  : anyone who can post a comment (has access to the ticket).
- *  - Delete an attachment  : the uploader, or supervisor of the department, or admin.
+ *  - Delete an attachment  : the uploader, or facility service manager of the department, or admin.
  *  - View an attachment    : same as ticket visibility; internal attachments are staff-only.
  */
 class AttachmentPolicy
@@ -35,21 +35,21 @@ class AttachmentPolicy
     /**
      * Can the user upload a file to this ticket?
      */
-    public function create(User $user, Ticket $ticket): bool
+    public function create(User $user, SupportRequest $ticket): bool
     {
         return match ($user->role) {
-            Role::Student    => $ticket->student_id === $user->id,
+            Role::Student => $ticket->student_id === $user->id,
             Role::Technician => $ticket->assigned_to === $user->id
                                 || $ticket->department_id === $user->department_id,
-            Role::Supervisor => $ticket->department_id === $user->department_id,
-            default          => false,
+            Role::FacilityServiceManager => $ticket->department_id === $user->department_id,
+            default => false,
         };
     }
 
     /**
      * Can the user delete a specific attachment?
      *  - The uploader (tracked via the parent comment's user_id if linked, or student_id).
-     *  - Supervisor of the ticket's department.
+     *  - Facility Service Manager of the ticket's department.
      *
      * Note: "uploader" for direct ticket attachments is assumed to be the ticket owner;
      * for comment-linked attachments the comment author is the owner.
@@ -58,7 +58,7 @@ class AttachmentPolicy
     {
         $ticket = $attachment->ticket;
 
-        if ($user->hasRole(Role::Supervisor)) {
+        if ($user->hasRole(Role::FacilityServiceManager)) {
             return $ticket->department_id === $user->department_id;
         }
 
@@ -100,11 +100,11 @@ class AttachmentPolicy
         }
 
         return match ($user->role) {
-            Role::Student    => $ticket->student_id === $user->id,
+            Role::Student => $ticket->student_id === $user->id,
             Role::Technician => $ticket->assigned_to === $user->id
                                 || $ticket->department_id === $user->department_id,
-            Role::Supervisor => $ticket->department_id === $user->department_id,
-            default          => false,
+            Role::FacilityServiceManager => $ticket->department_id === $user->department_id,
+            default => false,
         };
     }
 }

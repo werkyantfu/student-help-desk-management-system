@@ -2,18 +2,19 @@ import { useAuthStore } from '../stores/auth.js';
 import { ROLE_DASHBOARDS } from '../utils/constants.js';
 
 function roleDashboard(role) {
-  return ROLE_DASHBOARDS[role] ?? '/my-tickets';
+  return ROLE_DASHBOARDS[role] ?? '/my-support-requests';
 }
 
 export function setupGuards(router) {
   router.beforeEach((to) => {
     const auth = useAuthStore();
 
-    // '/' is a placeholder redirect; send each role to its own dashboard.
+    // Send authenticated users visiting '/' straight to their role dashboard;
+    // unauthenticated visitors see the public portal landing page.
     if (to.path === '/') {
       return auth.isAuthenticated
         ? roleDashboard(auth.role)
-        : { path: '/login' };
+        : true;
     }
 
     if (to.meta.requiresAuth && !auth.isAuthenticated) {

@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { authApi } from '../../api/auth.js';
+import { authApi } from '../../services/auth.service.js';
 import GuestLayout from '../../layouts/GuestLayout.vue';
 
 const route  = useRoute();
@@ -27,25 +27,25 @@ async function submit() {
 </script>
 <template>
   <GuestLayout>
-    <div v-if="done" class="text-center space-y-2">
-      <p class="text-green-700 font-medium">Password reset! Redirecting to login…</p>
+    <div v-if="done" class="card text-center" style="padding:2rem">
+      <div class="alert alert-success" style="justify-content:center">Password reset! Redirecting to login…</div>
     </div>
-    <form v-else @submit.prevent="submit" class="space-y-4">
-      <h2 class="text-xl font-bold text-gray-800">Reset password</h2>
-      <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{{ error }}</div>
-      <div>
+    <form v-else @submit.prevent="submit" style="display:flex;flex-direction:column;gap:1rem">
+      <h2 style="font-size:1.3rem;font-weight:800;color:var(--gray-900)">Reset password</h2>
+      <div v-if="error" class="alert alert-error">{{ error }}</div>
+      <div class="form-group">
         <label class="label">Email</label>
         <input v-model="form.email" type="email" class="input" required />
       </div>
-      <div>
+      <div class="form-group">
         <label class="label">New password</label>
         <input v-model="form.password" type="password" class="input" required />
       </div>
-      <div>
+      <div class="form-group">
         <label class="label">Confirm password</label>
         <input v-model="form.password_confirmation" type="password" class="input" required />
       </div>
-      <button type="submit" class="btn-primary w-full" :disabled="busy">{{ busy ? 'Resetting…' : 'Reset password' }}</button>
+      <button type="submit" class="btn btn-primary btn-block" :disabled="busy">{{ busy ? 'Resetting…' : 'Reset password' }}</button>
     </form>
   </GuestLayout>
 </template>

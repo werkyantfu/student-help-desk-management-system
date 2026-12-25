@@ -1,26 +1,25 @@
-<<<<<<< HEAD
 # KIoT Campus Student Help Desk Management System
 
-A three-tier web application for managing student complaints and support tickets at Kotebe University of Education IoT Campus.
+A three-tier web application for managing student complaints and support requests at Kotebe University of Education IoT Campus.
 
 ## Tech Stack
 
-| Layer    | Technology                |
-|----------|---------------------------|
-| Backend  | Laravel 12 (PHP 8.3)     |
-| Frontend | Vue 3 + Pinia + Vue Router|
-| Database | PostgreSQL 17            |
-| Auth     | Laravel Sanctum (tokens)  |
-| Styling  | Custom CSS design system  |
+| Layer    | Technology                 |
+|----------|----------------------------|
+| Backend  | Laravel 12 (PHP 8.3)       |
+| Frontend | Vue 3 + Pinia + Vue Router |
+| Database | PostgreSQL 17              |
+| Auth     | Laravel Sanctum (tokens)   |
+| Styling  | Custom CSS design system   |
 
 ## User Roles
 
-| Role       | Access                                              |
-|------------|-----------------------------------------------------|
-| Student    | Submit & track tickets, comment, reopen, feedback   |
-| Technician | Work on assigned tickets, update status, add notes   |
-| Supervisor | Assign tickets, department dashboard & reports      |
-| Admin      | Manage users, departments, categories, audit logs   |
+| Role                     | Access                                                       |
+|--------------------------|--------------------------------------------------------------|
+| Student                  | Submit & track support requests, comment, reopen, feedback   |
+| Technician               | Work on assigned support requests, update status, add notes  |
+| Facility Service Manager | Assign support requests, department dashboard & reports      |
+| Admin                    | Manage users, departments, categories, audit logs            |
 
 ## Requirements
 
@@ -44,26 +43,18 @@ php artisan serve          # http://localhost:8000
 
 `.env` variables used by the API:
 
-| Variable                 | Purpose                                          |
-|--------------------------|--------------------------------------------------|
-| `DB_*`                   | PostgreSQL connection                            |
-| `FRONTEND_URL`           | Allowed CORS origin (default `http://localhost:5173`) |
-| `SANCTUM_STATEFUL_DOMAINS` | Stateful SPA origins for Sanctum               |
-
-Sanctum's `personal_access_tokens` migration is not published into
-`database/migrations/`; the test bootstrap runs it automatically. When setting
-up a database manually, also run:
-
-```bash
-php artisan migrate --path=vendor/laravel/sanctum/database/migrations --realpath
-```
+| Variable                   | Purpose                                             |
+|----------------------------|-----------------------------------------------------|
+| `DB_*`                     | PostgreSQL connection                               |
+| `FRONTEND_URL`             | Allowed CORS origin (default `http://localhost:5173`) |
+| `SANCTUM_STATEFUL_DOMAINS` | Stateful SPA origins for Sanctum                    |
 
 ## Frontend setup
 
 ```bash
 cd frontend
 npm install
-npm run build      # production build (verified: vite 5.4, 127 modules)
+npm run build      # production build (Vite 5.4)
 npm run dev        # http://localhost:5173
 ```
 
@@ -76,12 +67,12 @@ policy. Optionally set `VITE_API_BASE_URL` (defaults to
 
 ```bash
 cd backend
-vendor/bin/phpunit            # 85 tests, 209 assertions, SQLite in-memory
+vendor/bin/phpunit            # SQLite in-memory test suite
 ```
 
 Coverage includes: registration/login (email or university ID), role and
 ownership authorization, category/department consistency validation, atomic
-`KIOT-{year}-{number}` ticket codes, status-transition rules, reopen/feedback
+`KIOT-{year}-{number}` reference codes, status-transition rules, reopen/feedback
 constraints, comment privacy, SLA unit behaviour, and report summaries.
 
 `php artisan test` is not registered because the Collision package is not in
@@ -91,13 +82,13 @@ constraints, comment privacy, SLA unit behaviour, and report summaries.
 
 Login accepts either the email address or the university ID.
 
-| Role       | Email                    | University ID | Password      |
-|------------|--------------------------|---------------|---------------|
-| Admin      | admin@kiot.edu.et        | ADMIN-001     | Admin@1234    |
-| Supervisor | supervisor@kiot.edu.et   | SUP-001       | Sup@1234      |
-| Technician | tech@kiot.edu.et         | TECH-001      | Tech@1234     |
-| Technician | lib.tech@kiot.edu.et     | TECH-002      | Tech@1234     |
-| Student    | student@kiot.edu.et      | STU-0001      | Student@1234  |
+| Role                     | Email                | University ID | Password     |
+|--------------------------|----------------------|---------------|--------------|
+| Admin                    | admin@gmail.com      | ADMIN-001     | Admin@1234   |
+| Facility Service Manager | fsm@gmail.com        | FSM-001       | Fsm@1234     |
+| Technician               | tech@gmail.com       | TECH-001      | Tech@1234    |
+| Technician               | lib.tech@gmail.com   | TECH-002      | Tech@1234    |
+| Student                  | student@gmail.com    | STU-0001      | Student@1234 |
 
 Seeding also creates 13 departments and 90 categories and is idempotent
 (`php artisan db:seed` can be re-run).
@@ -107,33 +98,39 @@ Seeding also creates 13 departments and 90 categories and is idempotent
 Base URL: `http://localhost:8000/api`. Unauthenticated endpoints return 401,
 forbidden roles 403, and validation failures 422 with field-level `errors`.
 
-| Method | Endpoint                              | Access            |
-|--------|---------------------------------------|-------------------|
-| GET    | /health                               | public            |
-| POST   | /auth/register                        | public            |
-| POST   | /auth/login                           | public            |
-| POST   | /auth/forgot-password, /auth/reset-password | public     |
-| GET/POST | /auth/me, /auth/logout              | authenticated     |
-| GET    | /catalog/departments, /catalog/categories | authenticated |
-| GET    | /catalog/technicians                  | supervisor, admin |
-| GET/POST | /tickets, /tickets/{code}            | scoped per role   |
-| PATCH  | /tickets/{code}/status                | staff             |
-| POST   | /tickets/{code}/assign                | supervisor, admin |
-| POST   | /tickets/{code}/reopen                | owning student    |
-| GET/POST | /tickets/{code}/comments            | ticket participants |
-| POST/DELETE | /tickets/{code}/attachments[/{id}] | ticket participants |
-| POST   | /tickets/{code}/feedback              | owning student    |
-| GET    | /reports/summary, /reports/overdue    | supervisor, admin |
-| CRUD   | /admin/users, /admin/departments, /admin/categories | admin |
-| GET    | /admin/audit-logs[/ticket/{id}]       | admin             |
-| GET    | /kb, /kb/{article}                    | authenticated     |
-| CRUD   | /kb                                    | staff             |
-| GET/PATCH | /notifications…                      | authenticated     |
+Canonical endpoints use `/support-requests` (legacy `/tickets` aliases are
+preserved for backwards compatibility). Database tables/columns (`tickets`,
+`ticket_code`, `ticket_id`) remain unchanged to avoid breaking existing
+deployments and triggers.
 
-Ticket status flow: `open → assigned → in_progress → (pending_user ⇄
+| Method      | Endpoint                                                   | Access                        |
+|-------------|------------------------------------------------------------|-------------------------------|
+| GET         | /health                                                    | public                        |
+| POST        | /auth/register                                             | public                        |
+| POST        | /auth/login                                                | public                        |
+| POST        | /auth/forgot-password, /auth/reset-password                | public                        |
+| GET/POST    | /auth/me, /auth/logout                                     | authenticated                 |
+| GET         | /catalog/departments, /catalog/categories                  | authenticated                 |
+| GET         | /catalog/technicians                                       | facility_service_manager, admin |
+| GET/POST    | /support-requests, /support-requests/{code}                | scoped per role               |
+| GET         | /support-requests/stats                                    | scoped per role               |
+| PATCH       | /support-requests/{code}/status                            | staff                         |
+| POST        | /support-requests/{code}/assign                            | facility_service_manager, admin |
+| POST        | /support-requests/{code}/reopen                            | owning student                |
+| GET/POST    | /support-requests/{code}/comments                          | participants                  |
+| POST/DELETE | /support-requests/{code}/attachments[/{id}]                | participants                  |
+| POST        | /support-requests/{code}/feedback                          | owning student                |
+| GET         | /reports/summary, /reports/overdue                         | facility_service_manager, admin |
+| CRUD        | /admin/users, /admin/departments, /admin/categories        | admin                         |
+| GET         | /admin/audit-logs[/support-request/{id}]                   | admin                         |
+| GET         | /kb, /kb/{article}                                         | authenticated                 |
+| CRUD        | /kb                                                        | staff                         |
+| GET/PATCH   | /notifications…                                            | authenticated                 |
+
+Support request status flow: `open → assigned → in_progress → (pending_user ⇄
 in_progress) → resolved → closed | reopened → assigned`. Invalid transitions
-return 422 with the allowed target statuses in the error message. Ticket codes
-are generated atomically from `ticket_sequences` (insert-or-ignore plus
+return 422 with the allowed target statuses in the error message. Reference
+codes are generated atomically from `ticket_sequences` (insert-or-ignore plus
 `SELECT … FOR UPDATE`), so concurrent submissions cannot collide.
 
 ## Project structure
@@ -144,17 +141,13 @@ student_help_disk_managment_system/
 │   ├── app/
 │   │   ├── Http/Controllers/Api/
 │   │   ├── Models/ / Policies/ / Enums/
-│   │   ├── Services/ (Workflow, SLA, TicketCode, Audit, Notifications, Reports)
+│   │   ├── Services/ (Workflow, SLA, SupportRequestCode, Audit, Notifications, Reports)
 │   │   └── Jobs/ (EscalateOverdue, AutoCloseResolved — scheduled hourly / 6h)
 │   ├── database/
-│   │   ├── migrations/   (14 migrations)
+│   │   ├── migrations/
 │   │   └── seeders/
 │   └── routes/api.php
-├── frontend/         Vue 3 SPA (src/api, src/stores, src/router, src/views)
-├── docs/              SRS, diagrams, test plan
-└── ops/               PostgreSQL config and backup scripts
+├── frontend/         Vue 3 SPA (services, stores, router, components, utils, views)
+├── docs/             SRS, diagrams, test plan, API and architecture docs
+└── ops/              PostgreSQL config and backup scripts
 ```
-=======
-# student-help-desk-management-system
-KIOT Student Help Desk Management System
->>>>>>> origin/main

@@ -17,13 +17,13 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\KnowledgeBase\ArticleController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ReportController;
-use App\Http\Controllers\Api\Tickets\AssignmentController;
-use App\Http\Controllers\Api\Tickets\AttachmentController;
-use App\Http\Controllers\Api\Tickets\CommentController;
-use App\Http\Controllers\Api\Tickets\FeedbackController;
-use App\Http\Controllers\Api\Tickets\ReopenController;
-use App\Http\Controllers\Api\Tickets\StatusController;
-use App\Http\Controllers\Api\Tickets\TicketController;
+use App\Http\Controllers\Api\SupportRequests\AssignmentController;
+use App\Http\Controllers\Api\SupportRequests\AttachmentController;
+use App\Http\Controllers\Api\SupportRequests\CommentController;
+use App\Http\Controllers\Api\SupportRequests\FeedbackController;
+use App\Http\Controllers\Api\SupportRequests\ReopenController;
+use App\Http\Controllers\Api\SupportRequests\StatusController;
+use App\Http\Controllers\Api\SupportRequests\SupportRequestController;
 use Illuminate\Support\Facades\Route;
 
 // ─── Health ──────────────────────────────────────────────────────────────────
@@ -53,6 +53,7 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::prefix('notifications')->group(function (): void {
         Route::get('/', [NotificationController::class, 'index']);
         Route::get('/unread', [NotificationController::class, 'unread']);
+        Route::get('/unread-count', [NotificationController::class, 'unreadCount']);
         Route::patch('/{id}/read', [NotificationController::class, 'markRead']);
         Route::post('/mark-all-read', [NotificationController::class, 'markAllRead']);
     });
@@ -62,34 +63,35 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
         Route::get('/departments', [CatalogController::class, 'departments']);
         Route::get('/categories', [CatalogController::class, 'categories']);
         Route::get('/technicians', [CatalogController::class, 'technicians'])
-            ->middleware('role:supervisor,admin');
+            ->middleware('role:facility_service_manager,admin');
     });
 
     // Knowledge Base (read: all authenticated; write: staff)
     Route::prefix('kb')->group(function (): void {
         Route::get('/', [ArticleController::class, 'index']);
         Route::get('/{article}', [ArticleController::class, 'show']);
-        Route::middleware('role:technician,supervisor,admin')->group(function (): void {
+        Route::middleware('role:technician,facility_service_manager,admin')->group(function (): void {
             Route::post('/', [ArticleController::class, 'store']);
             Route::patch('/{article}', [ArticleController::class, 'update']);
             Route::delete('/{article}', [ArticleController::class, 'destroy']);
         });
     });
 
-    // Tickets
-    Route::prefix('tickets')->group(function (): void {
-        Route::get('/', [TicketController::class, 'index']);
-        Route::post('/', [TicketController::class, 'store']);
-        Route::get('/{ticket}', [TicketController::class, 'show']);
-        Route::delete('/{ticket}', [TicketController::class, 'destroy'])
+    // Support Requests (canonical path) + legacy /tickets alias
+    $registerSupportRequestRoutes = static function (): void {
+        Route::get('/', [SupportRequestController::class, 'index']);
+        Route::get('/stats', [SupportRequestController::class, 'stats']);
+        Route::post('/', [SupportRequestController::class, 'store']);
+        Route::get('/{ticket}', [SupportRequestController::class, 'show']);
+        Route::delete('/{ticket}', [SupportRequestController::class, 'destroy'])
             ->middleware('role:admin');
 
         // Status transition
         Route::patch('/{ticket}/status', StatusController::class);
 
-        // Assignment (supervisor + admin)
+        // Assignment (facility service manager + admin)
         Route::post('/{ticket}/assign', AssignmentController::class)
-            ->middleware('role:supervisor,admin');
+            ->middleware('role:facility_service_manager,admin');
 
         // Reopen (student)
         Route::post('/{ticket}/reopen', ReopenController::class)
@@ -101,15 +103,19 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
 
         // Attachments
         Route::post('/{ticket}/attachments', [AttachmentController::class, 'store']);
+        Route::get('/{ticket}/attachments/{attachment}', [AttachmentController::class, 'download']);
         Route::delete('/{ticket}/attachments/{attachment}', [AttachmentController::class, 'destroy']);
 
         // Feedback (student, resolved/closed only)
         Route::post('/{ticket}/feedback', [FeedbackController::class, 'store'])
             ->middleware('role:student');
-    });
+    };
 
-    // Reports (supervisor + admin)
-    Route::prefix('reports')->middleware('role:supervisor,admin')->group(function (): void {
+    Route::prefix('support-requests')->group($registerSupportRequestRoutes);
+    Route::prefix('tickets')->group($registerSupportRequestRoutes);
+
+    // Reports (facility service manager + admin)
+    Route::prefix('reports')->middleware('role:facility_service_manager,admin')->group(function (): void {
         Route::get('/summary', [ReportController::class, 'summary']);
         Route::get('/overdue', [ReportController::class, 'overdue']);
     });
@@ -120,6 +126,7 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
         Route::apiResource('departments', DepartmentController::class);
         Route::apiResource('categories', CategoryController::class);
         Route::get('/audit-logs', [AuditLogController::class, 'index']);
+        Route::get('/audit-logs/support-request/{ticketId}', [AuditLogController::class, 'forTicket']);
         Route::get('/audit-logs/ticket/{ticketId}', [AuditLogController::class, 'forTicket']);
     });
 });

@@ -20,13 +20,13 @@ class AdminUserSeeder extends Seeder
     public function run(): void
     {
         User::firstOrCreate(
-            ['email' => 'admin@kiot.edu.et'],
+            ['email' => 'admin@gmail.com'],
             [
                 'university_id' => 'ADMIN-001',
-                'full_name'     => 'System Administrator',
-                'password'      => Hash::make('Admin@1234'),
-                'role'          => Role::Admin->value,
-                'is_active'     => true,
+                'full_name' => 'System Administrator',
+                'password' => Hash::make('Admin@1234'),
+                'role' => Role::Admin->value,
+                'is_active' => true,
             ]
         );
     }

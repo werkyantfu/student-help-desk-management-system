@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Priority;
-use App\Enums\TicketStatus;
+use App\Enums\SupportRequestStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +33,7 @@ return new class extends Migration
             $table->text('description');
             $table->string('building_room', 120);
             $table->string('priority', 10)->default(Priority::Medium->value);
-            $table->string('status', 20)->default(TicketStatus::Open->value);
+            $table->string('status', 20)->default(SupportRequestStatus::Open->value);
             $table->timestampTz('due_at');
             $table->timestampTz('paused_at')->nullable();
             $table->boolean('is_overdue')->default(false);
@@ -55,18 +55,18 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'pgsql') {
             $priorities = implode("', '", Priority::values());
-            $statuses = implode("', '", TicketStatus::values());
+            $statuses = implode("', '", SupportRequestStatus::values());
 
             DB::statement(
-                "ALTER TABLE tickets ADD CONSTRAINT chk_tickets_priority "
+                'ALTER TABLE tickets ADD CONSTRAINT chk_tickets_priority '
                 ."CHECK (priority IN ('{$priorities}'))"
             );
             DB::statement(
-                "ALTER TABLE tickets ADD CONSTRAINT chk_tickets_status "
+                'ALTER TABLE tickets ADD CONSTRAINT chk_tickets_status '
                 ."CHECK (status IN ('{$statuses}'))"
             );
             DB::statement(
-                "ALTER TABLE tickets ADD CONSTRAINT chk_tickets_code_format "
+                'ALTER TABLE tickets ADD CONSTRAINT chk_tickets_code_format '
                 ."CHECK (ticket_code ~ '^KIOT-[0-9]{4}-[0-9]{4,}$')"
             );
         }

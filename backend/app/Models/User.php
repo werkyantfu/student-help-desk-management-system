@@ -68,33 +68,33 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * @return HasOne<Department, $this>
      */
-    public function supervisedDepartment(): HasOne
+    public function managedDepartment(): HasOne
     {
-        return $this->hasOne(Department::class, 'supervisor_id');
+        return $this->hasOne(Department::class, 'facility_service_manager_id');
     }
 
     /**
-     * @return HasMany<Ticket, $this>
+     * @return HasMany<SupportRequest, $this>
      */
     public function submittedTickets(): HasMany
     {
-        return $this->hasMany(Ticket::class, 'student_id');
+        return $this->hasMany(SupportRequest::class, 'student_id');
     }
 
     /**
-     * @return HasMany<Ticket, $this>
+     * @return HasMany<SupportRequest, $this>
      */
     public function assignedTickets(): HasMany
     {
-        return $this->hasMany(Ticket::class, 'assigned_to');
+        return $this->hasMany(SupportRequest::class, 'assigned_to');
     }
 
     /**
-     * @return HasMany<TicketComment, $this>
+     * @return HasMany<SupportRequestComment, $this>
      */
     public function comments(): HasMany
     {
-        return $this->hasMany(TicketComment::class);
+        return $this->hasMany(SupportRequestComment::class);
     }
 
     /**

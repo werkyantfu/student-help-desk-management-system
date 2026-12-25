@@ -50,19 +50,19 @@ class Attachment extends Model
     }
 
     /**
-     * @return BelongsTo<Ticket, $this>
+     * @return BelongsTo<SupportRequest, $this>
      */
     public function ticket(): BelongsTo
     {
-        return $this->belongsTo(Ticket::class);
+        return $this->belongsTo(SupportRequest::class, 'ticket_id');
     }
 
     /**
-     * @return BelongsTo<TicketComment, $this>
+     * @return BelongsTo<SupportRequestComment, $this>
      */
     public function comment(): BelongsTo
     {
-        return $this->belongsTo(TicketComment::class, 'comment_id');
+        return $this->belongsTo(SupportRequestComment::class, 'comment_id');
     }
 
     public function isInternal(): bool

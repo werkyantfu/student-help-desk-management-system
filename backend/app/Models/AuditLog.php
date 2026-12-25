@@ -52,11 +52,11 @@ class AuditLog extends Model
     }
 
     /**
-     * @return BelongsTo<Ticket, $this>
+     * @return BelongsTo<SupportRequest, $this>
      */
     public function ticket(): BelongsTo
     {
-        return $this->belongsTo(Ticket::class);
+        return $this->belongsTo(SupportRequest::class, 'ticket_id');
     }
 
     /**

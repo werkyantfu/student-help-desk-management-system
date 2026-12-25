@@ -12,17 +12,33 @@ class NotificationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $notifications = $request->user()
-            ->notifications()
+        $query = $request->user()->notifications();
+
+        if ($request->boolean('unread_only')) {
+            $query->whereNull('read_at');
+        }
+
+        $perPage = max(1, min(100, (int) $request->input('per_page', 20)));
+
+        $notifications = $query
             ->orderByDesc('created_at')
-            ->paginate(20);
+            ->paginate($perPage);
 
         return response()->json($notifications);
     }
 
     public function unread(Request $request): JsonResponse
     {
-        return response()->json($request->user()->unreadNotifications);
+        $unread = $request->user()->unreadNotifications()->orderByDesc('created_at')->limit(50)->get();
+
+        return response()->json($unread);
+    }
+
+    public function unreadCount(Request $request): JsonResponse
+    {
+        return response()->json([
+            'count' => $request->user()->unreadNotifications()->count(),
+        ]);
     }
 
     public function markRead(Request $request, string $notificationId): JsonResponse

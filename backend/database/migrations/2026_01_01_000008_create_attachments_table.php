@@ -37,7 +37,7 @@ return new class extends Migration
                 .'CHECK (size_bytes > 0 AND size_bytes <= 5242880)'
             );
             DB::statement(
-                "ALTER TABLE attachments ADD CONSTRAINT chk_attachments_mime_type "
+                'ALTER TABLE attachments ADD CONSTRAINT chk_attachments_mime_type '
                 ."CHECK (mime_type IN ('image/jpeg', 'image/png', 'application/pdf'))"
             );
         }

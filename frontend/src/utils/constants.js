@@ -1,11 +1,18 @@
+export const ROLE_LABELS = {
+  student: 'Service Requester',
+  technician: 'Support Technician',
+  facility_service_manager: 'Facility Service Manager',
+  admin: 'System Administrator',
+};
+
 export const ROLE_DASHBOARDS = {
   student: '/student/dashboard',
   technician: '/technician/dashboard',
-  supervisor: '/supervisor/dashboard',
+  facility_service_manager: '/facility-service-manager/dashboard',
   admin: '/admin/dashboard',
 };
 
-export const TICKET_STATUSES = [
+export const SUPPORT_REQUEST_STATUSES = [
   'open', 'assigned', 'in_progress', 'pending_user', 'resolved', 'closed', 'reopened',
 ];
 

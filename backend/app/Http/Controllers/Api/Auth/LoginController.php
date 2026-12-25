@@ -44,20 +44,22 @@ class LoginController extends Controller
 
         if ($user->isLocked()) {
             return response()->json([
-                'message'      => 'Account is temporarily locked.',
+                'message' => 'Account is temporarily locked.',
                 'locked_until' => $user->locked_until,
             ], 423);
         }
 
         // Reset brute-force counters on successful login.
         $user->failed_attempts = 0;
-        $user->locked_until    = null;
+        $user->locked_until = null;
         $user->save();
 
         $token = $user->createToken('api')->plainTextToken;
 
+        $user->loadMissing('department');
+
         return response()->json([
-            'user'  => UserResource::make($user)->resolve(),
+            'user' => UserResource::make($user)->resolve(),
             'token' => $token,
         ]);
     }

@@ -23,9 +23,9 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'pgsql') {
-            $staffRoles = implode("', '", [Role::Technician->value, Role::Supervisor->value]);
+            $staffRoles = implode("', '", [Role::Technician->value, Role::FacilityServiceManager->value]);
             DB::statement(
-                "ALTER TABLE users ADD CONSTRAINT chk_users_staff_department "
+                'ALTER TABLE users ADD CONSTRAINT chk_users_staff_department '
                 ."CHECK (role NOT IN ('{$staffRoles}') OR department_id IS NOT NULL)"
             );
         }

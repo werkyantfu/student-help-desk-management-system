@@ -47,11 +47,11 @@ class Category extends Model
     }
 
     /**
-     * @return HasMany<Ticket, $this>
+     * @return HasMany<SupportRequest, $this>
      */
     public function tickets(): HasMany
     {
-        return $this->hasMany(Ticket::class);
+        return $this->hasMany(SupportRequest::class);
     }
 
     /**

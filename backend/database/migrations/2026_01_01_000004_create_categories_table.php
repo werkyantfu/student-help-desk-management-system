@@ -30,7 +30,7 @@ return new class extends Migration
         if (DB::getDriverName() === 'pgsql') {
             $priorities = implode("', '", Priority::values());
             DB::statement(
-                "ALTER TABLE categories ADD CONSTRAINT chk_categories_default_priority "
+                'ALTER TABLE categories ADD CONSTRAINT chk_categories_default_priority '
                 ."CHECK (default_priority IN ('{$priorities}'))"
             );
             DB::statement('ALTER TABLE categories ADD CONSTRAINT chk_categories_sla_hours CHECK (sla_hours > 0)');

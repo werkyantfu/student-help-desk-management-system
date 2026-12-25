@@ -13,7 +13,7 @@ use Illuminate\Database\Seeder;
  * Uses firstOrCreate throughout so the seeder is fully idempotent —
  * running it twice will not duplicate rows.
  *
- * Supervisors are assigned separately (in DatabaseSeeder) once the
+ * Facility Service Managers are assigned separately (in DatabaseSeeder) once the
  * User rows exist, because the users↔departments FK is circular.
  */
 class DepartmentSeeder extends Seeder
@@ -104,7 +104,7 @@ class DepartmentSeeder extends Seeder
             $dept = Department::firstOrCreate(
                 ['code' => $data['code']],
                 [
-                    'name'      => $data['name'],
+                    'name' => $data['name'],
                     'is_active' => true,
                 ]
             );

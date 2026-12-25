@@ -30,7 +30,7 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'pgsql') {
             DB::statement(
-                "CREATE INDEX idx_knowledge_base_search_fts ON knowledge_base "
+                'CREATE INDEX idx_knowledge_base_search_fts ON knowledge_base '
                 ."USING GIN (to_tsvector('english', coalesce(title, '') || ' ' || coalesce(body, '')))"
             );
         }

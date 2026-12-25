@@ -14,7 +14,7 @@ class DepartmentController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(Department::with('supervisor')->orderBy('name')->get());
+        return response()->json(Department::with('facilityServiceManager')->orderBy('name')->get());
     }
 
     public function store(StoreDepartmentRequest $request): JsonResponse
@@ -26,16 +26,16 @@ class DepartmentController extends Controller
 
     public function show(Department $department): JsonResponse
     {
-        return response()->json($department->load(['supervisor', 'categories']));
+        return response()->json($department->load(['facilityServiceManager', 'categories']));
     }
 
     public function update(Request $request, Department $department): JsonResponse
     {
         $data = $request->validate([
-            'name'          => ['sometimes', 'string', 'max:150', 'unique:departments,name,'.$department->id],
-            'code'          => ['sometimes', 'string', 'max:20', 'unique:departments,code,'.$department->id],
-            'supervisor_id' => ['nullable', 'integer', 'exists:users,id'],
-            'is_active'     => ['sometimes', 'boolean'],
+            'name' => ['sometimes', 'string', 'max:150', 'unique:departments,name,'.$department->id],
+            'code' => ['sometimes', 'string', 'max:20', 'unique:departments,code,'.$department->id],
+            'facility_service_manager_id' => ['nullable', 'integer', 'exists:users,id'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
         $department->update($data);

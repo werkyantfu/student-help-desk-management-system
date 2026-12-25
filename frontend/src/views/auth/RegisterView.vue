@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth.js';
+import { ROLE_DASHBOARDS } from '../../utils/constants.js';
+import { TriangleAlert } from 'lucide-vue-next';
 import GuestLayout from '../../layouts/GuestLayout.vue';
 
 const router = useRouter();
@@ -14,12 +16,14 @@ async function submit() {
   busy.value   = true;
   errors.value = {};
   try {
-    await auth.register(form.value);
-    router.push('/my-tickets');
+    const user = await auth.register(form.value);
+    router.push(ROLE_DASHBOARDS[user.role] ?? '/student/dashboard');
   } catch (e) {
     errors.value = e.response?.data?.errors ?? {};
     if (!Object.keys(errors.value).length)
-      errors.value._general = e.response?.data?.message ?? 'Registration failed.';
+      errors.value._general = !e.response
+        ? 'Cannot reach the server. Is the backend running on port 8000?'
+        : e.response.data?.message ?? 'Registration failed.';
   } finally { busy.value = false; }
 }
 </script>
@@ -27,9 +31,12 @@ async function submit() {
 <template>
   <GuestLayout>
     <form @submit.prevent="submit">
-      <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:1.5rem">Create account</h2>
+      <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:0.35rem">Create account</h2>
+      <p style="font-size:0.8rem;color:var(--gray-500);margin-bottom:1.25rem">
+        Student (Service Requester) self-registration only. Staff accounts are created by a System Administrator.
+      </p>
 
-      <div v-if="errors._general" class="alert alert-error" style="margin-bottom:1rem">⚠ {{ errors._general }}</div>
+      <div v-if="errors._general" class="alert alert-error" style="margin-bottom:1rem"><TriangleAlert :size="15" /> {{ errors._general }}</div>
 
       <div class="form-group" style="margin-bottom:0.9rem">
         <label class="label">University ID</label>

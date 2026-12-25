@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { authApi } from '../api/auth.js';
+import { authApi } from '../services/auth.service.js';
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(JSON.parse(localStorage.getItem('user') || 'null'));
@@ -35,6 +35,17 @@ export const useAuthStore = defineStore('auth', () => {
     return data.user;
   }
 
+  async function refreshMe() {
+    if (!token.value) return null;
+    try {
+      const { data } = await authApi.me();
+      persist(data.user, token.value);
+      return data.user;
+    } catch {
+      return null;
+    }
+  }
+
   async function logout() {
     try {
       await authApi.logout();
@@ -43,5 +54,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, token, isAuthenticated, role, login, register, logout };
+  return { user, token, isAuthenticated, role, login, register, refreshMe, logout };
 });

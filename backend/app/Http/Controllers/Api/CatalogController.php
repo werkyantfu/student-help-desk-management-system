@@ -16,9 +16,9 @@ use Illuminate\Routing\Controller;
  * Read-only catalog endpoints used by the frontend forms.
  *
  * Departments and categories are needed by every authenticated role (the
- * ticket-submission form is student-facing), so exposing them only under the
- * admin API would break role separation. Only active rows are returned, and
- * nothing here can mutate data.
+ * support request submission form is student-facing), so exposing them only
+ * under the admin API would break role separation. Only active rows are
+ * returned, and nothing here can mutate data.
  */
 class CatalogController extends Controller
 {
@@ -44,8 +44,8 @@ class CatalogController extends Controller
 
     /**
      * Active technicians, optionally scoped to a department. Used by the
-     * supervisor assignment control; therefore restricted to staff roles
-     * that may assign tickets (supervisor, admin) at the route level.
+     * facility service manager assignment control; therefore restricted to staff roles
+     * that may assign support requests (facility_service_manager, admin) at the route level.
      */
     public function technicians(Request $request): JsonResponse
     {

@@ -22,17 +22,17 @@ class RegisterController extends Controller
         // supplied here rather than trusting client input.
         $user = User::create([
             'university_id' => $data['university_id'],
-            'full_name'     => $data['full_name'],
-            'email'         => $data['email'],
-            'password'      => $data['password'], // cast to 'hashed' in User model
-            'role'          => Role::Student,
-            'is_active'     => true,
+            'full_name' => $data['full_name'],
+            'email' => $data['email'],
+            'password' => $data['password'], // cast to 'hashed' in User model
+            'role' => Role::Student,
+            'is_active' => true,
         ]);
 
         $token = $user->createToken('api')->plainTextToken;
 
         return response()->json([
-            'user'  => UserResource::make($user)->resolve(),
+            'user' => UserResource::make($user)->resolve(),
             'token' => $token,
         ], 201);
     }

@@ -14,14 +14,14 @@ return new class extends Migration
             $table->id();
             $table->string('name', 120);
             $table->string('code', 32)->unique();
-            $table->foreignId('supervisor_id')
+            $table->foreignId('facility_service_manager_id')
                 ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
             $table->boolean('is_active')->default(true);
             $table->timestampsTz();
 
-            $table->index('supervisor_id', 'idx_departments_supervisor');
+            $table->index('facility_service_manager_id', 'idx_departments_fsm');
             $table->index('is_active', 'idx_departments_active');
         });
     }

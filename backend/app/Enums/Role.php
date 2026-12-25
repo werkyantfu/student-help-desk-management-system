@@ -8,23 +8,23 @@ enum Role: string
 {
     case Student = 'student';
     case Technician = 'technician';
-    case Supervisor = 'supervisor';
+    case FacilityServiceManager = 'facility_service_manager';
     case Admin = 'admin';
 
     public function label(): string
     {
         return match ($this) {
-            self::Student => 'Student',
-            self::Technician => 'Technician',
-            self::Supervisor => 'Supervisor',
-            self::Admin => 'Administrator',
+            self::Student => 'Service Requester',
+            self::Technician => 'Support Technician',
+            self::FacilityServiceManager => 'Facility Service Manager',
+            self::Admin => 'System Administrator',
         };
     }
 
     public function requiresDepartment(): bool
     {
         return match ($this) {
-            self::Technician, self::Supervisor => true,
+            self::Technician, self::FacilityServiceManager => true,
             self::Student, self::Admin => false,
         };
     }

@@ -22,13 +22,14 @@ class UserResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'            => $this->id,
+            'id' => $this->id,
             'university_id' => $this->university_id,
-            'full_name'     => $this->full_name,
-            'email'         => $this->email,
-            'role'          => $this->role->value,
+            'full_name' => $this->full_name,
+            'email' => $this->email,
+            'role' => $this->role->value,
             'department_id' => $this->department_id,
-            'is_active'     => $this->is_active,
+            'department_name' => $this->relationLoaded('department') ? $this->department?->name : null,
+            'is_active' => $this->is_active,
         ];
     }
 }

@@ -1,7 +1,9 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { Eye, EyeOff, TriangleAlert, LogIn } from 'lucide-vue-next';
 import { useAuthStore } from '../../stores/auth.js';
+import { ROLE_DASHBOARDS } from '../../utils/constants.js';
 import GuestLayout from '../../layouts/GuestLayout.vue';
 
 const router = useRouter();
@@ -17,17 +19,15 @@ async function submit() {
   error.value = '';
   try {
     const user = await auth.login(form.value);
-    const dest = route.query.redirect || roleDash(user.role);
+    const dest = route.query.redirect
+      || ROLE_DASHBOARDS[user.role]
+      || '/student/dashboard';
     router.push(dest);
   } catch (e) {
-    error.value = e.response?.data?.message ?? 'Invalid email or password.';
+    error.value = e.response?.data?.message ?? 'Invalid credentials.';
   } finally {
     busy.value = false;
   }
-}
-
-function roleDash(role) {
-  return { student: '/my-tickets', technician: '/queue', supervisor: '/board', admin: '/admin/users' }[role] ?? '/my-tickets';
 }
 </script>
 
@@ -37,7 +37,7 @@ function roleDash(role) {
       <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:1.5rem;color:var(--gray-900)">Sign in to your account</h2>
 
       <div v-if="error" class="alert alert-error" style="margin-bottom:1rem">
-        ⚠ {{ error }}
+        <TriangleAlert :size="16" /> {{ error }}
       </div>
 
       <div class="form-group" style="margin-bottom:1rem">
@@ -54,17 +54,22 @@ function roleDash(role) {
           required
           placeholder="••••••••"
           autocomplete="current-password"
-          style="padding-right:3rem"
+          style="padding-right:2.75rem"
         />
         <button
           type="button"
+          class="pw-toggle"
+          :aria-label="showPw ? 'Hide password' : 'Show password'"
           @click="showPw = !showPw"
-          style="position:absolute;right:0.75rem;bottom:0.55rem;background:none;border:none;cursor:pointer;color:var(--gray-400);font-size:0.9rem"
-        >{{ showPw ? '🙈' : '👁' }}</button>
+        >
+          <EyeOff v-if="showPw" :size="16" />
+          <Eye v-else :size="16" />
+        </button>
       </div>
 
       <button type="submit" class="btn btn-primary btn-block" :disabled="busy">
         <span v-if="busy" class="spinner"></span>
+        <LogIn v-else :size="16" />
         {{ busy ? 'Signing in…' : 'Sign in' }}
       </button>
 
@@ -73,17 +78,24 @@ function roleDash(role) {
         &nbsp;·&nbsp;
         <router-link to="/forgot-password">Forgot password?</router-link>
       </div>
-
-      <!-- Demo accounts hint -->
-      <div style="margin-top:1.5rem;padding:0.75rem;background:var(--gray-50);border-radius:8px;border:1px solid var(--gray-200)">
-        <p style="font-size:0.72rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem">Demo accounts</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.3rem;font-size:0.75rem;color:var(--gray-600)">
-          <span>👤 student@kiot.edu.et</span><span style="color:var(--gray-400)">Student@1234</span>
-          <span>🔧 tech@kiot.edu.et</span><span style="color:var(--gray-400)">Tech@1234</span>
-          <span>📊 supervisor@kiot.edu.et</span><span style="color:var(--gray-400)">Sup@1234</span>
-          <span>⚙️ admin@kiot.edu.et</span><span style="color:var(--gray-400)">Admin@1234</span>
-        </div>
-      </div>
     </form>
   </GuestLayout>
 </template>
+
+<style scoped>
+.pw-toggle {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--gray-400);
+  padding: 0.25rem;
+  border-radius: 6px;
+}
+.pw-toggle:hover { color: var(--gray-600); }
+.pw-toggle svg { display: block; }
+</style>

@@ -16,6 +16,7 @@ class MeController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $user->loadMissing('department');
 
         return response()->json([
             'user' => UserResource::make($user)->resolve(),
