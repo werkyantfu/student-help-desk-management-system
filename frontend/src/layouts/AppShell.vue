@@ -24,6 +24,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Headset,
+  GraduationCap,
   X,
 } from 'lucide-vue-next';
 
@@ -130,7 +131,7 @@ const pageTitle = computed(() => {
 watch(
   pageTitle,
   (title) => {
-    document.title = `${title} — KIoT HelpDesk`;
+    document.title = `${title} — Wollo University KIOT HelpDesk`;
   },
   { immediate: true },
 );
@@ -171,10 +172,10 @@ async function logout() {
     <aside class="sidebar" :class="{ open: mobileOpen, collapsed }">
       <div class="sidebar-brand">
         <router-link to="/" class="brand-link" @click="mobileOpen = false">
-          <span class="brand-mark"><Headset :size="18" /></span>
+          <span class="brand-mark"><GraduationCap :size="18" /></span>
           <span v-if="!collapsed" class="brand-text-wrap">
-            <span class="brand-text">KIoT HelpDesk</span>
-            <span class="brand-sub">Campus Support</span>
+            <span class="brand-text">Wollo University</span>
+            <span class="brand-sub">KIOT Campus Support</span>
           </span>
         </router-link>
 
