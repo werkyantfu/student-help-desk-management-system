@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import {
   GraduationCap,
   ArrowRight,
@@ -94,6 +94,34 @@ const portals = [
 
 <template>
  <!-- Hero -->
+    <div class="landing">
+    <header class="l-nav">
+      <div class="l-wrap nav-row">
+        <router-link to="/" class="nav-brand">
+          <img :src="logoSrc" alt="Wollo University official seal" class="nav-logo-img" />
+          <span class="nav-brand-copy">
+            <strong>Wollo University</strong>
+            <span>KIOT Campus Support Portal</span>
+          </span>
+        </router-link>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#capabilities">Capabilities</a>
+          <a href="#workflow">Workflow</a>
+          <a href="#portals">Portals</a>
+        </nav>
+
+        <div class="nav-actions">
+          <router-link to="/login" class="btn-ghost">
+            <LogIn :size="15" /> Sign in
+          </router-link>
+          <router-link to="/register" class="btn-cta">
+            Sign up <ArrowRight :size="14" />
+          </router-link>
+        </div>
+      </div>
+    </header>
+
     <section class="hero">
       <div class="l-wrap hero-grid">
         <div>
@@ -123,15 +151,6 @@ const portals = [
         </div>
 
         <aside class="uni-panel" aria-label="Wollo University KIOT Campus summary">
-          <img :src="logoSrc" alt="Wollo University official seal" class="uni-logo" />
-          <div class="uni-name-block">
-            <span class="uni-name-am">ወሎ ዩኒቨርሲቲ</span>
-            <strong class="uni-name-en">Wollo University</strong>
-            <div class="uni-divider"></div>
-            <span class="uni-campus">KIOT Campus</span>
-            <span class="uni-tagline">Student Support Management System</span>
-          </div>
-
           <div class="uni-stats">
             <div class="uni-stat">
               <span class="us-val">13+</span>
@@ -149,40 +168,10 @@ const portals = [
             </div>
           </div>
         </aside>
+
       </div>
     </section>
-  <div class="landing">
-    <!-- Nav -->
-    <header class="l-nav">
-      <div class="l-wrap nav-row">
-        <router-link to="/" class="nav-brand">
-          <img :src="logoSrc" alt="Wollo University official seal" class="nav-logo-img" />
-          <span class="nav-brand-copy">
-            <strong>Wollo University</strong>
-            <span>KIOT Campus Support Portal</span>
-          </span>
-        </router-link>
-
-        <nav class="nav-links" aria-label="Primary">
-          <a href="#capabilities">Capabilities</a>
-          <a href="#workflow">Workflow</a>
-          <a href="#portals">Portals</a>
-        </nav>
-
-        <div class="nav-actions">
-          <router-link to="/login" class="btn-ghost">
-            <LogIn :size="15" /> Sign in
-          </router-link>
-          <router-link to="/register" class="btn-cta">
-            Sign up <ArrowRight :size="14" />
-          </router-link>
-        </div>
-      </div>
-    </header>
-
-   
-
-    <!-- Capabilities -->
+  <!-- Capabilities -->
     <section id="capabilities" class="s-slate">
       <div class="l-wrap">
         <div class="s-head">

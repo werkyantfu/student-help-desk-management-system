@@ -44,10 +44,14 @@ const busyCode = ref('');
 const notice = ref('');
 const loading = ref(false);
 const error = ref('');
+const lastUpdated = ref('');
+
+let loadSeq = 0;
 
 onMounted(load);
 
 async function load() {
+  const seq = ++loadSeq;
   loading.value = true;
   error.value = '';
   try {
@@ -60,15 +64,20 @@ async function load() {
       store.fetchList({ per_page: 10 }),
       notifications.fetchUnreadCount().catch(() => {}),
     ]);
-    totals.value.users = extractTotal(u.data);
-    totals.value.departments = extractTotal(d.data);
-    totals.value.categories = extractTotal(c.data);
+    if (seq !== loadSeq) return;
+    totals.value = {
+      users: extractTotal(u.data),
+      departments: extractTotal(d.data),
+      categories: extractTotal(c.data),
+    };
     summary.value = s.data;
     technicians.value = Array.isArray(t.data) ? t.data : (t.data?.data ?? []);
-  } catch {
-    error.value = 'Could not load administration dashboard data.';
+    lastUpdated.value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    error.value = e.response?.data?.message ?? 'Could not load administration dashboard data.';
   } finally {
-    loading.value = false;
+    if (seq === loadSeq) loading.value = false;
   }
 }
 
@@ -76,12 +85,16 @@ function techsForDept(departmentId) {
   return technicians.value.filter((t) => Number(t.department_id) === Number(departmentId));
 }
 
-async function assignInline(request) {
-  const techId = selectedTechByCode.value[request.ticket_code];
-  if (!techId) return;
-  busyCode.value = request.ticket_code;
+function clearFeedback() {
   notice.value = '';
   error.value = '';
+}
+
+async function assignInline(request) {
+  const techId = selectedTechByCode.value[request.ticket_code];
+  if (!techId || busyCode.value === request.ticket_code) return;
+  busyCode.value = request.ticket_code;
+  clearFeedback();
   try {
     await supportRequestsApi.assign(request.ticket_code, Number(techId));
     selectedTechByCode.value[request.ticket_code] = '';
@@ -96,6 +109,10 @@ async function assignInline(request) {
   }
 }
 
+function openRequest(code) {
+  router.push({ name: 'SupportRequestDetail', params: { code } });
+}
+
 const stats = computed(() => computeStatusTotals(summary.value?.by_status));
 const unassignedCount = computed(() => Number(summary.value?.unassigned ?? 0));
 const overdueCount = computed(() => Number(summary.value?.overdue ?? 0));
@@ -108,7 +125,10 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
     <div class="page-header">
       <div>
         <h1 class="page-title">Admin Dashboard</h1>
-        <p class="text-sm text-muted mt-1">Campus-wide support requests, SLA compliance, departments, and user access.</p>
+        <p class="text-sm text-muted mt-1 flex items-center gap-2 flex-wrap">
+          <span>Campus-wide support requests, SLA compliance, departments, and user access.</span>
+          <span v-if="lastUpdated" class="text-xs text-muted">· Updated {{ lastUpdated }}</span>
+        </p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <router-link to="/notifications" class="btn btn-secondary btn-sm">
@@ -116,7 +136,7 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
           <span v-if="notifications.unreadCount > 0" class="badge badge-red">{{ notifications.unreadCount }}</span>
         </router-link>
         <button type="button" class="btn btn-secondary btn-sm" :disabled="loading" @click="load">
-          <RefreshCw :size="14" /> Refresh
+          <RefreshCw :size="14" :class="{ spin: loading }" /> Refresh
         </button>
         <router-link to="/admin/audit-logs" class="btn btn-primary btn-sm">
           <ScrollText :size="15" /> Audit Logs
@@ -124,18 +144,17 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
       </div>
     </div>
 
-    <div v-if="notice" class="alert alert-success mb-4">
+    <div v-if="notice" class="alert alert-success mb-4" role="status">
       <CheckCircle2 :size="15" /> {{ notice }}
     </div>
-    <div v-if="error" class="alert alert-error mb-4" style="justify-content:space-between">
+    <div v-if="error" class="alert alert-error alert-bar mb-4" role="alert">
       <span class="flex items-center gap-2"><TriangleAlert :size="15" /> {{ error }}</span>
       <button type="button" class="btn btn-secondary btn-sm" @click="load">Retry</button>
     </div>
 
     <div
       v-if="summary?.unmanaged_departments_count > 0"
-      class="alert alert-warning mb-4"
-      style="justify-content:space-between;flex-wrap:wrap"
+      class="alert alert-warning alert-bar mb-4"
     >
       <span class="flex items-center gap-2">
         <Building2 :size="15" />
@@ -233,9 +252,9 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
         <div class="card">
           <div class="card-title">
             <span>Support Request Triage</span>
-            <router-link to="/admin/requests" class="text-xs" style="font-weight:600">View all</router-link>
+            <router-link to="/admin/requests" class="card-action-link">View all</router-link>
           </div>
-          <div v-if="store.loading" class="skeleton" style="height:180px" />
+          <div v-if="store.loading" class="skeleton skeleton--table" />
           <div v-else-if="recentRequests.length" class="table-wrap">
             <table>
               <thead class="thead-blue">
@@ -249,12 +268,16 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
               </thead>
               <tbody>
                 <tr v-for="r in recentRequests" :key="r.id">
-                  <td style="cursor:pointer" @click="router.push({ name: 'SupportRequestDetail', params: { code: r.ticket_code } })">
-                    <code>{{ r.ticket_code }}</code>
+                  <td>
+                    <button type="button" class="row-link" @click="openRequest(r.ticket_code)">
+                      <code>{{ r.ticket_code }}</code>
+                    </button>
                   </td>
-                  <td style="cursor:pointer;max-width:230px" @click="router.push({ name: 'SupportRequestDetail', params: { code: r.ticket_code } })">
-                    <div style="font-weight:600" class="truncate">{{ r.title }}</div>
-                    <div class="text-xs text-muted">{{ r.department?.name ?? '—' }} · {{ r.student?.full_name ?? '' }}</div>
+                  <td class="cell-title">
+                    <button type="button" class="row-link text-left" @click="openRequest(r.ticket_code)">
+                      <div class="row-title truncate">{{ r.title }}</div>
+                      <div class="text-xs text-muted">{{ r.department?.name ?? '—' }} · {{ r.student?.full_name ?? '' }}</div>
+                    </button>
                   </td>
                   <td><PriorityBadge :priority="r.priority" /></td>
                   <td>
@@ -262,11 +285,14 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
                       <span class="avatar avatar--sm avatar--soft">{{ getInitials(r.assignee.full_name) }}</span>
                       {{ r.assignee.full_name }}
                     </span>
-                    <div v-else-if="['open', 'reopened'].includes(r.status) && techsForDept(r.department_id).length" class="flex items-center gap-2">
+                    <div
+                      v-else-if="['open', 'reopened'].includes(r.status) && techsForDept(r.department_id).length"
+                      class="inline-assign"
+                    >
                       <select
                         v-model="selectedTechByCode[r.ticket_code]"
-                        class="input"
-                        style="min-width:130px;padding:0.3rem 1.7rem 0.3rem 0.5rem;font-size:0.78rem"
+                        class="input inline-assign__select"
+                        aria-label="Assign technician"
                       >
                         <option value="">Assign…</option>
                         <option v-for="t in techsForDept(r.department_id)" :key="t.id" :value="t.id">{{ t.full_name }}</option>
@@ -277,10 +303,10 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
                         :disabled="!selectedTechByCode[r.ticket_code] || busyCode === r.ticket_code"
                         @click="assignInline(r)"
                       >
-                        Go
+                        {{ busyCode === r.ticket_code ? '…' : 'Go' }}
                       </button>
                     </div>
-                    <router-link v-else to="/admin/users" class="text-xs" style="font-weight:600">
+                    <router-link v-else to="/admin/users" class="card-action-link">
                       No tech in dept
                     </router-link>
                   </td>
@@ -289,7 +315,7 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
               </tbody>
             </table>
           </div>
-          <div v-else class="empty-state" style="padding:2rem 1rem">
+          <div v-else class="empty-state empty-state--compact">
             <div class="empty-icon"><Inbox :size="24" /></div>
             <p>No support requests recorded yet.</p>
           </div>
@@ -298,7 +324,7 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
         <div class="card">
           <div class="card-title">
             <span>Agent Performance</span>
-            <router-link to="/admin/users" class="text-xs" style="font-weight:600">Manage users</router-link>
+            <router-link to="/admin/users" class="card-action-link">Manage users</router-link>
           </div>
           <div v-if="agentRows.length" class="table-wrap">
             <table>
@@ -325,7 +351,7 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
               </tbody>
             </table>
           </div>
-          <div v-else class="text-sm text-muted" style="padding:0.75rem 0">
+          <div v-else class="text-sm text-muted card-empty-note">
             No assigned support requests yet.
           </div>
         </div>
@@ -335,12 +361,12 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
         <div class="card">
           <div class="card-title"><span>Recent activity</span></div>
           <div v-if="recentRequests.length" class="activity-list">
-            <div
+            <button
               v-for="r in recentRequests.slice(0, 5)"
               :key="r.id"
-              class="activity-item"
-              style="cursor:pointer"
-              @click="router.push({ name: 'SupportRequestDetail', params: { code: r.ticket_code } })"
+              type="button"
+              class="activity-item activity-btn"
+              @click="openRequest(r.ticket_code)"
             >
               <div class="activity-icon"><FileText :size="16" /></div>
               <div class="activity-body">
@@ -348,7 +374,7 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
                 <div class="activity-sub">{{ r.department?.name ?? r.ticket_code }}</div>
               </div>
               <span class="activity-time">{{ formatDate(r.created_at) }}</span>
-            </div>
+            </button>
           </div>
           <div v-else class="text-sm text-muted">No recent activity.</div>
         </div>
@@ -361,3 +387,128 @@ const recentRequests = computed(() => store.supportRequests.slice(0, 8));
     </div>
   </AppShell>
 </template>
+
+<style scoped>
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+:deep(.stat-card) {
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius);
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+:deep(.stat-card .stat-value) {
+  font-size: 1.75rem;
+  line-height: 1.08;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1180px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.alert-bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.card-action-link {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.skeleton--table {
+  height: 180px;
+}
+
+.cell-title {
+  max-width: 230px;
+}
+
+.row-title {
+  font-weight: 600;
+}
+
+.empty-state--compact {
+  padding: 2rem 1rem;
+}
+
+.card-empty-note {
+  padding: 0.75rem 0;
+}
+
+.row-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.activity-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.row-link:focus-visible,
+.activity-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.inline-assign {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.inline-assign__select {
+  min-width: 130px;
+  padding: 0.3rem 1.75rem 0.3rem 0.55rem;
+  font-size: var(--text-xs);
+}
+
+.spin {
+  animation: dash-spin 0.85s linear infinite;
+}
+
+@keyframes dash-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+</style>

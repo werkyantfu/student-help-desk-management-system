@@ -26,10 +26,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'role' => EnsureRole::class,
+            'role'        => EnsureRole::class,
             'active.user' => EnsureActiveUser::class,
         ]);
 
+        // Required for Sanctum SPA + Bearer token authentication.
+        // Registers the Sanctum guard so api routes resolve the authenticated user
+        // from the Authorization: Bearer header sent by the Vue frontend.
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (ValidationException $e, Request $request) {

@@ -331,3 +331,55 @@ const recentRequests = computed(() => store.supportRequests);
     </div>
   </AppShell>
 </template>
+<style scoped>
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 1180px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.row-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.row-link:focus-visible,
+.activity-btn:focus-visible {
+  outline: 2px solid var(--navy, #0b1d3a);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.activity-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+
+.spin {
+  animation: kpi-spin 0.9s linear infinite;
+}
+
+@keyframes kpi-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+</style>

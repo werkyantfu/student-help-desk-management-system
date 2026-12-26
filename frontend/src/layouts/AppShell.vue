@@ -11,7 +11,6 @@ import {
   FileText,
   FilePlus2,
   BookOpen,
-  Bell,
   ClipboardList,
   Users,
   Tags,
@@ -23,7 +22,6 @@ import {
   Search,
   ChevronsLeft,
   ChevronsRight,
-  Headset,
   GraduationCap,
   X,
 } from 'lucide-vue-next';
@@ -65,7 +63,6 @@ const navLinks = computed(() => {
       { to: '/support-requests/new', label: 'New Support Request', icon: FilePlus2 },
       { to: '/my-support-requests', label: 'My Support Requests', icon: FileText },
       { to: '/kb', label: 'Knowledge Base', icon: BookOpen },
-      { to: '/notifications', label: 'Notifications', icon: Bell },
     ];
   }
   if (r === 'technician') {
@@ -73,7 +70,6 @@ const navLinks = computed(() => {
       { to: '/technician/dashboard', label: 'Dashboard', icon: LayoutGrid },
       { to: '/queue', label: 'Queue', icon: ClipboardList },
       { to: '/kb', label: 'Knowledge Base', icon: BookOpen },
-      { to: '/notifications', label: 'Notifications', icon: Bell },
     ];
   }
   if (r === 'facility_service_manager') {
@@ -82,7 +78,6 @@ const navLinks = computed(() => {
       { to: '/board', label: 'Board', icon: FileText },
       { to: '/facility-service-manager/reports', label: 'Reports', icon: BarChart3 },
       { to: '/kb', label: 'Knowledge Base', icon: BookOpen },
-      { to: '/notifications', label: 'Notifications', icon: Bell },
     ];
   }
   if (r === 'admin') {
@@ -95,7 +90,6 @@ const navLinks = computed(() => {
       { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
       { to: '/admin/settings', label: 'Settings', icon: Settings },
       { to: '/kb', label: 'Knowledge Base', icon: BookOpen },
-      { to: '/notifications', label: 'Notifications', icon: Bell },
     ];
   }
   return [];
@@ -213,13 +207,6 @@ async function logout() {
         >
           <component :is="item.icon" :size="18" class="nav-icon-svg" />
           <span v-if="!collapsed" class="nav-label">{{ item.label }}</span>
-          <span
-            v-if="item.to === '/notifications' && notifications.unreadCount > 0"
-            class="nav-badge"
-            :class="{ 'nav-badge--collapsed': collapsed }"
-          >
-            {{ notifications.unreadCount > 99 ? '99+' : notifications.unreadCount }}
-          </span>
         </router-link>
       </nav>
 
@@ -460,33 +447,6 @@ async function logout() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.nav-badge {
-  margin-left: auto;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 9999px;
-  background: var(--danger);
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
-.nav-badge--collapsed {
-  position: absolute;
-  top: 4px;
-  right: 8px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  font-size: 0.62rem;
-  margin-left: 0;
 }
 
 .sidebar-footer {

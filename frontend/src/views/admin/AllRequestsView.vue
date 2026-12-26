@@ -14,3 +14,20 @@ import { FileText } from 'lucide-vue-next';
     />
   </AppShell>
 </template>
+<style scoped>
+.admin-requests-view {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-requests-view :deep(.page-header) {
+  margin-bottom: 1.25rem;
+}
+
+.admin-requests-view :deep(.table-wrap) {
+  width: 100%;
+  overflow-x: auto;
+}
+</style>
